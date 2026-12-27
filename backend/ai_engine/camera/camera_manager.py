@@ -1,6 +1,6 @@
 import cv2
 
-from ai_engine.camera.camera_config import (
+from backend.ai_engine.camera.camera_config import (
     CAMERA_INDEX,
     FRAME_WIDTH,
     FRAME_HEIGHT,

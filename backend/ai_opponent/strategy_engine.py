@@ -1,8 +1,8 @@
 import random
 from collections import Counter
 
-from game_logic.game_logic import GameLogic
-from ai_opponent.difficulty_manager import DifficultyManager
+from backend.game_logic.game_logic import GameLogic
+from backend.ai_opponent.difficulty_manager import DifficultyManager
 
 
 class StrategyEngine:

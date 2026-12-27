@@ -5,9 +5,9 @@
 
 import random
 
-from game_logic.match_manager import MatchManager
-from ai_opponent.ai_player import AIPlayer
-from game_logic.game_logic import GameLogic
+from backend.game_logic.match_manager import MatchManager
+from backend.ai_opponent.ai_player import AIPlayer
+from backend.game_logic.game_logic import GameLogic
 
 
 class GameController:

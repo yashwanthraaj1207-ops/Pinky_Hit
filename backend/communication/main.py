@@ -5,7 +5,7 @@
 
 import asyncio
 
-from communication.server import load_server_config, main as start_server
+from backend.communication.server import load_server_config, main as start_server
 
 
 # =============================================

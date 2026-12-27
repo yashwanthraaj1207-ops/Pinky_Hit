@@ -1,0 +1,577 @@
+/* ============================================================
+   PINKY HIT 2.0 — SPRITE, SNOW & STAGE ANIMATIONS
+   Dedicated animation stylesheet (preserves all JS class hooks)
+   ============================================================ */
+
+/* ---------- Pixel-Art Arcade Button Animations ---------- */
+@keyframes pixelButtonHover {
+    0%   { transform: translateY(0) scale(1); }
+    100% { transform: translateY(-4px) scale(1.045); }
+}
+
+@keyframes pixelButtonPress {
+    0%   { transform: translateY(-2px) scale(1.01); }
+    50%  { transform: translateY(5px) scale(0.94); }
+    100% { transform: translateY(4px) scale(0.95); }
+}
+
+@keyframes pixelButtonRelease {
+    0%   { transform: translateY(5px) scale(0.95); }
+    60%  { transform: translateY(-3px) scale(1.03); }
+    100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes iceSparkle {
+    0%, 100% { opacity: 0.45; transform: scale(0.94); }
+    50%      { opacity: 1; transform: scale(1.08); }
+}
+
+@keyframes goldenGlow {
+    0%, 100% {
+        box-shadow:
+            0 0 0 3px #7d3307,
+            inset 0 4px 0 #fff7c8,
+            inset 0 -5px 0 #c96810,
+            0 9px 0 #612404,
+            0 0 22px rgba(255, 196, 56, 0.42),
+            0 16px 28px rgba(3, 14, 28, 0.62);
+    }
+    50% {
+        box-shadow:
+            0 0 0 3px #9a400a,
+            inset 0 4px 0 #fffbe0,
+            inset 0 -5px 0 #d97614,
+            0 9px 0 #612404,
+            0 0 36px rgba(255, 214, 78, 0.78),
+            0 16px 28px rgba(3, 14, 28, 0.62);
+    }
+}
+
+.home-screen.active .pixel-nav-btn.play {
+    animation: goldenGlow 2.6s ease-in-out infinite;
+}
+
+.home-screen.active .pixel-nav-btn.play:hover,
+.home-screen.active .pixel-nav-btn.play:focus-visible,
+.home-screen.active .pixel-nav-btn.play:active,
+.home-screen.active .pixel-nav-btn.play.is-pressed {
+    animation: none;
+}
+
+.pixel-nav-btn:hover::before,
+.pixel-nav-btn:focus-visible::before {
+    animation: iceSparkle 1.1s ease-in-out infinite;
+}
+
+.pixel-nav-btn.is-pressed {
+    animation: pixelButtonPress 0.14s steps(3, end) forwards;
+}
+
+.pixel-nav-btn.is-releasing {
+    animation: pixelButtonRelease 0.22s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+
+/* ---------- Home Screen Dedicated Snowfall (snowfall.js) ---------- */
+.home-snowfall {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    pointer-events: none;
+    opacity: 1;
+    transition: opacity 0.3s ease;
+}
+
+.home-snowfall.is-paused {
+    opacity: 0;
+}
+
+.home-flake {
+    position: absolute;
+    top: -18px;
+    width: var(--flake-size, 4px);
+    height: var(--flake-size, 4px);
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #ffffff 0%, #dcf7ff 65%, rgba(101, 216, 232, 0.25) 100%);
+    opacity: var(--flake-opacity, 0.65);
+    pointer-events: none;
+    will-change: transform, opacity;
+    animation: homeSnowFall var(--fall-duration, 10s) linear var(--fall-delay, 0s) infinite;
+}
+
+.home-flake.is-far {
+    filter: blur(0.4px);
+}
+
+.home-flake.is-near {
+    box-shadow: 0 0 6px rgba(201, 243, 255, 0.72);
+}
+
+.home-flake.is-crystal {
+    border-radius: 0;
+    background: linear-gradient(135deg, #ffffff 0%, #8ef2ff 55%, #65d8e8 100%);
+    clip-path: polygon(50% 0%, 64% 36%, 100% 50%, 64% 64%, 50% 100%, 36% 64%, 0% 50%, 36% 36%);
+    box-shadow: 0 0 10px rgba(101, 216, 232, 0.92);
+    animation:
+        homeSnowFall var(--fall-duration, 12s) linear var(--fall-delay, 0s) infinite,
+        crystalTwinkle 2.8s ease-in-out var(--fall-delay, 0s) infinite;
+}
+
+.home-snowfall.is-paused .home-flake {
+    animation-play-state: paused;
+}
+
+.home-snowfall.is-static .home-flake {
+    animation: none;
+    top: 24%;
+}
+
+@keyframes homeSnowFall {
+    0% {
+        transform: translate3d(0, -18px, 0) rotate(0deg);
+        opacity: 0;
+    }
+    8% {
+        opacity: var(--flake-opacity, 0.65);
+    }
+    50% {
+        transform: translate3d(var(--sway-x, 20px), 52vh, 0) rotate(120deg);
+    }
+    92% {
+        opacity: var(--flake-opacity, 0.65);
+    }
+    100% {
+        transform: translate3d(calc(var(--sway-x, 20px) * -0.4), 108vh, 0) rotate(240deg);
+        opacity: 0;
+    }
+}
+
+@keyframes crystalTwinkle {
+    0%, 100% { filter: brightness(0.95) drop-shadow(0 0 4px rgba(101, 216, 232, 0.55)); }
+    50%      { filter: brightness(1.45) drop-shadow(0 0 10px rgba(255, 255, 255, 0.95)); }
+}
+
+
+/* ---------- Subtle Falling Snow (GPU Composited) ---------- */
+@keyframes snowDriftFar {
+    0%   { background-position: 0px 0px; }
+    100% { background-position: -34px 220px; }
+}
+
+@keyframes snowDriftNear {
+    0%   { background-position: 0px 0px; }
+    100% { background-position: 46px 280px; }
+}
+
+.home-screen.active .snow-far,
+.match-screen.active .snow-far {
+    animation: snowDriftFar 14s linear infinite;
+}
+
+.home-screen.active .snow-near,
+.match-screen.active .snow-near {
+    animation: snowDriftNear 9.5s linear infinite;
+}
+
+
+/* ---------- Live Status Indicator Pulse ---------- */
+@keyframes livePulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.55; transform: scale(1.22); }
+}
+
+#cameraFeedStatus.camera-live::before,
+.connection-state.is-connected i {
+    animation: livePulse 1.8s ease-in-out infinite;
+}
+
+
+/* ---------- Innings Role-Switch Animation ---------- */
+@keyframes roleSwapIn {
+    0%   { opacity: 0.55; transform: translateY(6px) scale(0.96); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.stage-arena.innings-switched .stage-character {
+    animation: roleSwapIn 0.42s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+
+/* ---------- Character Reactions & Action Animations ---------- */
+@keyframes characterBounce {
+    0%   { transform: translateY(0) scale(1); }
+    30%  { transform: translateY(-16px) scale(1.04, 0.96); }
+    55%  { transform: translateY(0) scale(1.05, 0.94); }
+    78%  { transform: translateY(-7px) scale(1.02, 0.99); }
+    100% { transform: translateY(0) scale(1); }
+}
+
+@keyframes characterHit {
+    0%   { transform: translateX(0) rotate(0deg); }
+    20%  { transform: translateX(-8px) rotate(-6deg) scale(1.04); }
+    50%  { transform: translateX(12px) rotate(7deg) scale(1.08); }
+    75%  { transform: translateX(-3px) rotate(-2deg); }
+    100% { transform: translateX(0) rotate(0deg) scale(1); }
+}
+
+@keyframes characterBatSwing {
+    0%   { transform: translateX(0) rotate(0deg) scale(1); }
+    22%  { transform: translateX(-10px) rotate(-8deg) scale(1.03); }
+    46%  { transform: translateX(16px) translateY(-6px) rotate(9deg) scale(1.08); }
+    72%  { transform: translateX(6px) rotate(3deg) scale(1.02); }
+    100% { transform: translateX(0) rotate(0deg) scale(1); }
+}
+
+@keyframes characterBowlAction {
+    0%   { transform: translateX(0) translateY(0) rotate(0deg); }
+    25%  { transform: translateX(-12px) translateY(-8px) rotate(-6deg); }
+    50%  { transform: translateX(10px) translateY(-14px) rotate(8deg) scale(1.05); }
+    76%  { transform: translateX(14px) translateY(0) rotate(4deg); }
+    100% { transform: translateX(0) translateY(0) rotate(0deg); }
+}
+
+@keyframes characterCelebrate {
+    0%   { transform: translateY(0) rotate(0deg) scale(1); }
+    20%  { transform: translateY(-20px) rotate(-4deg) scale(1.08); }
+    40%  { transform: translateY(0) rotate(2deg) scale(1.02, 0.95); }
+    62%  { transform: translateY(-14px) rotate(4deg) scale(1.06); }
+    82%  { transform: translateY(0) rotate(-1deg) scale(1.01); }
+    100% { transform: translateY(0) rotate(0deg) scale(1); }
+}
+
+@keyframes characterDisappointed {
+    0%   { transform: translateY(0) rotate(0deg); filter: drop-shadow(0 4px 4px rgba(4, 15, 29, 0.45)); }
+    22%  { transform: translateY(4px) rotate(-6deg); filter: drop-shadow(0 4px 8px rgba(255, 92, 92, 0.35)) saturate(0.75); }
+    48%  { transform: translateY(8px) rotate(4deg) scale(0.97, 0.94); }
+    74%  { transform: translateY(6px) rotate(-3deg) scale(0.98, 0.96); }
+    100% { transform: translateY(0) rotate(0deg); filter: drop-shadow(0 4px 4px rgba(4, 15, 29, 0.45)); }
+}
+
+.character-bounce {
+    animation: characterBounce 0.65s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.character-hit {
+    animation: characterHit 0.58s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+.character-bat-swing {
+    animation: characterBatSwing 0.62s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.character-bowl-action {
+    animation: characterBowlAction 0.68s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.character-celebrate {
+    animation: characterCelebrate 0.95s cubic-bezier(0.22, 0.61, 0.36, 1);
+}
+
+.character-disappointed {
+    animation: characterDisappointed 0.85s ease-in-out;
+}
+
+
+/* ---------- Event-Based Cricket Ball Lifecycle Animations ----------
+   HIDDEN -> BOWLING -> BATTER_INTERACTION -> RESULT_ANIMATION -> HIDDEN */
+
+/* Phase 1: Bowler hand release -> pitch bounce -> batter crease */
+@keyframes ballFlightDynamic {
+    0% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--ball-start-x, 155px)), -58px) scale(0.78);
+    }
+    10% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--ball-start-x, 155px)), -56px) scale(0.88);
+    }
+    36% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--ball-q1-x, 78px)), -26px) scale(0.98);
+    }
+    60% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--ball-mid-x, 0px)), 4px) scale(1.10);
+    }
+    100% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--ball-end-x, -155px)), -30px) scale(1.06);
+    }
+}
+
+/* Phase 2a: Runs 1–3 — driven crisply off the bat into the outfield */
+@keyframes ballResultHit {
+    0% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--ball-end-x, -155px)), -30px) scale(1.08);
+    }
+    45% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--ball-mid-x, 0px)), -54px) scale(0.98);
+    }
+    82% {
+        opacity: 0.92;
+        transform: translate(calc(-50% + var(--ball-hit-x, 210px)), -22px) scale(0.84);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--ball-hit-x, 210px)), -16px) scale(0.72);
+    }
+}
+
+/* Phase 2b: FOUR — fast skimming drive across the boundary */
+@keyframes ballResultFour {
+    0% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--ball-end-x, -155px)), -30px) scale(1.10);
+    }
+    35% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--ball-mid-x, 0px)), -6px) scale(1.02);
+    }
+    80% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--ball-boundary-x, 380px)), -12px) scale(0.88);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--ball-boundary-x, 380px)), -10px) scale(0.72);
+    }
+}
+
+/* Phase 2c: SIX / EIGHT / TEN — soaring high arc over the boundary */
+@keyframes ballResultSix {
+    0% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--ball-end-x, -155px)), -30px) scale(1.12);
+    }
+    42% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--ball-mid-x, 0px)), -150px) scale(1.18);
+    }
+    82% {
+        opacity: 0.95;
+        transform: translate(calc(-50% + var(--ball-boundary-x, 380px)), -195px) scale(0.80);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--ball-boundary-x, 380px)), -210px) scale(0.58);
+    }
+}
+
+/* Phase 2d: OUT — clips stumps and deflects past the wicket */
+@keyframes ballResultOut {
+    0% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--ball-end-x, -155px)), -30px) scale(1.06);
+    }
+    32% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--ball-out-x, -230px)), -52px) scale(0.98);
+    }
+    80% {
+        opacity: 0.85;
+        transform: translate(calc(-50% + var(--ball-out-x, -230px)), -16px) scale(0.84);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--ball-out-x, -230px)), -10px) scale(0.70);
+    }
+}
+
+/* Phase 2e: DOT BALL — continues gently through to the keeper and disappears */
+@keyframes ballResultDot {
+    0% {
+        opacity: 1;
+        transform: translate(calc(-50% + var(--ball-end-x, -155px)), -30px) scale(1.02);
+    }
+    65% {
+        opacity: 0.9;
+        transform: translate(calc(-50% + var(--ball-out-x, -220px)), -28px) scale(0.88);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--ball-out-x, -220px)), -26px) scale(0.76);
+    }
+}
+
+.stage-ball.ball-flight {
+    animation: ballFlightDynamic 0.74s cubic-bezier(0.24, 0.58, 0.36, 1) forwards;
+}
+
+.stage-ball.ball-result-hit {
+    animation: ballResultHit 0.58s cubic-bezier(0.18, 0.62, 0.32, 1) forwards;
+}
+
+.stage-ball.ball-result-four {
+    animation: ballResultFour 0.58s cubic-bezier(0.20, 0.72, 0.30, 1) forwards;
+}
+
+.stage-ball.ball-result-six {
+    animation: ballResultSix 0.70s cubic-bezier(0.18, 0.64, 0.32, 1) forwards;
+}
+
+.stage-ball.ball-result-out {
+    animation: ballResultOut 0.52s cubic-bezier(0.22, 0.7, 0.32, 1) forwards;
+}
+
+.stage-ball.ball-result-dot {
+    animation: ballResultDot 0.46s ease-out forwards;
+}
+
+
+/* ---------- Batting-End Stumps Falling (Wicket) ---------- */
+@keyframes stumpFallLeft {
+    0%   { transform: translate(0, 0) rotate(0deg); }
+    25%  { transform: translate(-8px, -10px) rotate(-28deg); }
+    65%  { transform: translate(-22px, 4px) rotate(-78deg); }
+    85%  { transform: translate(-22px, 2px) rotate(-72deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+@keyframes stumpFallMiddle {
+    0%   { transform: translate(0, 0) rotate(0deg); }
+    25%  { transform: translate(0, -14px) rotate(14deg); }
+    65%  { transform: translate(6px, 6px) rotate(68deg); }
+    85%  { transform: translate(5px, 4px) rotate(64deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+@keyframes stumpFallRight {
+    0%   { transform: translate(0, 0) rotate(0deg); }
+    25%  { transform: translate(10px, -12px) rotate(32deg); }
+    65%  { transform: translate(26px, 5px) rotate(82deg); }
+    85%  { transform: translate(25px, 3px) rotate(76deg); }
+    100% { transform: translate(0, 0) rotate(0deg); }
+}
+
+@keyframes bailFlyOff {
+    0%   { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+    35%  { opacity: 1; transform: translate(14px, -34px) rotate(185deg); }
+    72%  { opacity: 0.9; transform: translate(28px, -12px) rotate(340deg); }
+    90%  { opacity: 0; transform: translate(32px, 4px) rotate(400deg); }
+    100% { opacity: 1; transform: translate(0, 0) rotate(0deg); }
+}
+
+.stage-stumps.stumps-fall i:nth-child(1) {
+    animation: stumpFallLeft 1.15s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.stage-stumps.stumps-fall i:nth-child(2) {
+    animation: stumpFallMiddle 1.15s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.stage-stumps.stumps-fall i:nth-child(3) {
+    animation: stumpFallRight 1.15s cubic-bezier(0.2, 0.7, 0.3, 1);
+}
+
+.stage-stumps.stumps-fall b {
+    animation: bailFlyOff 1.15s ease-out;
+}
+
+
+/* ---------- Scoring Effects (FOUR! / SIX! / OUT!) ---------- */
+@keyframes effectPop {
+    0%   { opacity: 0; visibility: visible; transform: scale(0.32) rotate(-6deg); }
+    20%  { opacity: 1; visibility: visible; transform: scale(1.12) rotate(2deg); }
+    38%  { opacity: 1; visibility: visible; transform: scale(0.96) rotate(-1deg); }
+    78%  { opacity: 1; visibility: visible; transform: scale(1) rotate(0deg); }
+    100% { opacity: 0; visibility: hidden; transform: scale(1.08) translateY(-10px); }
+}
+
+.score-effect.effect-show {
+    visibility: visible;
+    animation: effectPop 1.15s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+}
+
+
+/* ---------- Dot Ball Effect ---------- */
+@keyframes dotBadgePop {
+    0%   { opacity: 0; visibility: visible; transform: scale(0.55); }
+    22%  { opacity: 1; visibility: visible; transform: scale(1.08); }
+    40%  { opacity: 1; visibility: visible; transform: scale(1); }
+    80%  { opacity: 1; visibility: visible; transform: scale(1); }
+    100% { opacity: 0; visibility: hidden; transform: scale(0.9) translateY(-6px); }
+}
+
+.dot-ball-badge.show {
+    visibility: visible;
+    animation: dotBadgePop 1s ease-out forwards;
+}
+
+
+/* ---------- Stage Banner Outcome States ---------- */
+.stage-label.is-four {
+    border-color: #65e8ff;
+    color: #ffe87a;
+    box-shadow: 0 4px 0 rgba(4, 14, 26, 0.7), 0 0 22px rgba(101, 232, 255, 0.55);
+}
+
+.stage-label.is-six {
+    border-color: #f68cff;
+    color: #fff089;
+    box-shadow: 0 4px 0 rgba(4, 14, 26, 0.7), 0 0 24px rgba(246, 140, 255, 0.6);
+}
+
+.stage-label.is-eight {
+    border-color: #4ef5ff;
+    color: #fff394;
+    box-shadow: 0 4px 0 rgba(4, 14, 26, 0.7), 0 0 26px rgba(78, 245, 255, 0.65);
+}
+
+.stage-label.is-ten {
+    border-color: #c77dff;
+    color: #fff6a8;
+    box-shadow: 0 4px 0 rgba(4, 14, 26, 0.7), 0 0 28px rgba(199, 125, 255, 0.7);
+}
+
+.stage-label.is-out {
+    border-color: #ff6e6e;
+    color: #ffd0c9;
+    box-shadow: 0 4px 0 rgba(4, 14, 26, 0.7), 0 0 24px rgba(255, 92, 92, 0.55);
+}
+
+.stage-label.is-dot {
+    border-color: #9be5f4;
+    color: #d6f7ff;
+    box-shadow: 0 4px 0 rgba(4, 14, 26, 0.7), 0 0 16px rgba(155, 229, 244, 0.35);
+}
+
+
+/* ---------- Respect Reduced Motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+    .pixel-nav-btn,
+    .pixel-nav-btn::before,
+    .home-screen.active .pixel-nav-btn.play,
+    .pixel-nav-btn.is-pressed,
+    .pixel-nav-btn.is-releasing,
+    .home-flake,
+    .home-snowfall,
+    .home-screen.active .snow-far,
+    .home-screen.active .snow-near,
+    .match-screen.active .snow-far,
+    .match-screen.active .snow-near,
+    .stage-arena.innings-switched .stage-character,
+    .character-bounce,
+    .character-hit,
+    .character-bat-swing,
+    .character-bowl-action,
+    .character-celebrate,
+    .character-disappointed,
+    .stage-ball.ball-flight,
+    .stage-ball.ball-result-hit,
+    .stage-ball.ball-result-four,
+    .stage-ball.ball-result-six,
+    .stage-ball.ball-result-out,
+    .stage-ball.ball-result-dot,
+    .stage-stumps.stumps-fall i,
+    .stage-stumps.stumps-fall b,
+    .score-effect.effect-show,
+    .dot-ball-badge.show,
+    #cameraFeedStatus.camera-live::before,
+    .connection-state.is-connected i {
+        animation: none !important;
+        transition: none !important;
+    }
+}

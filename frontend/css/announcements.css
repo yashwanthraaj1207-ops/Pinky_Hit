@@ -1,0 +1,475 @@
+/* ============================================================
+   PINKY HIT 2.0 — ANNOUNCEMENT OVERLAYS
+   Distinct designs for Toss (Coin Flip), Match Intro (Countdown),
+   and Final Winner Celebration (Victory / AI Wins / Tie).
+   ============================================================ */
+
+.announcement-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 800;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: clamp(14px, 3vw, 28px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.28s ease, visibility 0s linear 0.28s;
+}
+
+.announcement-overlay.is-open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition: opacity 0.28s ease, visibility 0s linear 0s;
+}
+
+.announcement-backdrop {
+    position: absolute;
+    inset: 0;
+    background-color: rgba(5, 19, 36, 0.82);
+    background-image:
+        radial-gradient(circle at 50% 42%, rgba(101, 216, 232, 0.24) 0%, rgba(6, 21, 39, 0.88) 58%, rgba(3, 11, 24, 0.96) 100%);
+    backdrop-filter: blur(7px);
+}
+
+.announcement-card {
+    position: relative;
+    z-index: 2;
+    width: min(760px, 95vw);
+    max-height: 92vh;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(10px, 1.8vh, 18px);
+    padding: clamp(20px, 3vh, 32px) clamp(18px, 3vw, 34px);
+    text-align: center;
+    border: 3px solid var(--cyan);
+    border-radius: 24px;
+    background:
+        linear-gradient(160deg, rgba(16, 52, 86, 0.96) 0%, rgba(7, 25, 45, 0.98) 100%);
+    box-shadow:
+        inset 0 2px 0 rgba(201, 243, 255, 0.38),
+        inset 0 -4px 0 rgba(4, 15, 28, 0.65),
+        0 10px 0 rgba(4, 14, 26, 0.80),
+        0 0 42px rgba(101, 216, 232, 0.26);
+    transform: scale(0.92) translateY(16px);
+    transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.announcement-overlay.is-open .announcement-card {
+    transform: scale(1) translateY(0);
+}
+
+.announcement-card.theme-toss {
+    border-color: #ffd66e;
+    box-shadow:
+        inset 0 2px 0 rgba(255, 240, 185, 0.42),
+        0 10px 0 rgba(4, 14, 26, 0.82),
+        0 0 44px rgba(255, 196, 79, 0.26);
+}
+
+.announcement-card.theme-victory {
+    border-color: #ffe066;
+    background:
+        radial-gradient(circle at 50% 15%, rgba(255, 214, 102, 0.22), transparent 55%),
+        linear-gradient(165deg, rgba(18, 56, 92, 0.97) 0%, rgba(7, 24, 44, 0.99) 100%);
+    box-shadow:
+        inset 0 2px 0 rgba(255, 243, 196, 0.45),
+        0 10px 0 rgba(4, 14, 26, 0.82),
+        0 0 54px rgba(255, 200, 70, 0.35);
+}
+
+.announcement-card.theme-loss {
+    border-color: #8adfff;
+    background:
+        radial-gradient(circle at 50% 15%, rgba(101, 216, 232, 0.18), transparent 55%),
+        linear-gradient(165deg, rgba(14, 42, 70, 0.97) 0%, rgba(6, 20, 38, 0.99) 100%);
+}
+
+.announcement-card.theme-tie {
+    border-color: #b9f3ff;
+}
+
+.announcement-kicker {
+    margin: 0;
+    font-size: 12px;
+    font-weight: 900;
+    letter-spacing: 2.2px;
+    color: #8eeeff;
+    text-transform: uppercase;
+}
+
+.announcement-title {
+    margin: 0;
+    font-family: 'Baloo 2', cursive;
+    font-size: clamp(28px, 4.4vw, 48px);
+    font-weight: 800;
+    line-height: 1.05;
+    color: #ffe37a;
+    text-shadow: 0 4px 0 rgba(6, 20, 36, 0.92), 0 0 18px rgba(255, 196, 79, 0.35);
+}
+
+.announcement-subtitle {
+    margin: 0;
+    font-size: clamp(14px, 1.6vw, 18px);
+    font-weight: 800;
+    color: #dff8ff;
+    letter-spacing: 0.5px;
+}
+
+/* ---------- Coin Flip (Toss Announcement) ---------- */
+.toss-coin-stage {
+    position: relative;
+    width: clamp(128px, 19vw, 178px);
+    height: clamp(128px, 19vw, 178px);
+    display: grid;
+    place-items: center;
+}
+
+.toss-coin-stage::before {
+    content: "";
+    position: absolute;
+    inset: -12px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(255, 214, 102, 0.38) 0%, rgba(101, 216, 232, 0.16) 46%, transparent 72%);
+    pointer-events: none;
+}
+
+.toss-coin-img {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    filter: drop-shadow(0 8px 18px rgba(3, 14, 28, 0.72));
+}
+
+.toss-coin-img.is-spinning {
+    animation: tossCoinBob 0.52s ease-in-out infinite alternate;
+}
+
+.toss-coin-img.is-landed {
+    animation: tossCoinLand 0.42s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+
+@keyframes tossCoinBob {
+    0%   { transform: translateY(4px) scale(0.96); }
+    100% { transform: translateY(-14px) scale(1.06); }
+}
+
+@keyframes tossCoinLand {
+    0%   { transform: scale(1.18) rotate(-8deg); }
+    65%  { transform: scale(0.96) rotate(3deg); }
+    100% { transform: scale(1) rotate(0deg); }
+}
+
+.toss-math-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: clamp(6px, 1.2vw, 12px);
+    opacity: 0;
+    transform: translateY(10px) scale(0.94);
+    transition: opacity 0.28s ease, transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.toss-math-row.is-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+
+.toss-chip {
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 78px;
+    padding: 7px 12px;
+    border: 2px solid rgba(155, 223, 240, 0.72);
+    border-radius: 12px;
+    background: rgba(8, 30, 52, 0.92);
+}
+
+.toss-chip small {
+    font-size: 9px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #9de8f7;
+}
+
+.toss-chip b {
+    font-family: 'Baloo 2', cursive;
+    font-size: clamp(20px, 2.5vw, 28px);
+    line-height: 1.05;
+    color: var(--white);
+    font-variant-numeric: tabular-nums;
+}
+
+.toss-chip.is-total {
+    border-color: var(--gold);
+    background: rgba(54, 38, 10, 0.85);
+}
+
+.toss-chip.is-total b {
+    color: #ffe277;
+}
+
+.toss-chip.is-parity {
+    border-color: #65e8ff;
+    background: rgba(14, 58, 86, 0.92);
+}
+
+.toss-chip.is-parity b {
+    color: #9ef4ff;
+    font-size: clamp(16px, 2vw, 22px);
+}
+
+.toss-operator {
+    font-family: 'Baloo 2', cursive;
+    font-size: 24px;
+    font-weight: 800;
+    color: #ffe08a;
+}
+
+.toss-decision-banner {
+    padding: 8px 20px;
+    border: 2px solid rgba(255, 214, 102, 0.82);
+    border-radius: 999px;
+    background: rgba(14, 46, 76, 0.92);
+    font-weight: 900;
+    font-size: clamp(13px, 1.45vw, 16px);
+    letter-spacing: 1px;
+    color: #ffe899;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.28s ease, transform 0.28s ease;
+}
+
+.toss-decision-banner.is-visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+/* ---------- Match Start Banner & Versus Entrance ---------- */
+.announcement-banner-img {
+    max-width: min(460px, 84vw);
+    max-height: clamp(110px, 21vh, 190px);
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    filter: drop-shadow(0 8px 18px rgba(3, 14, 28, 0.72));
+    animation: bannerPopIn 0.48s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+
+@keyframes bannerPopIn {
+    0%   { opacity: 0; transform: scale(0.55) translateY(-12px); }
+    70%  { opacity: 1; transform: scale(1.06) translateY(0); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+.intro-versus-row {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: clamp(10px, 2vw, 24px);
+}
+
+.intro-fighter {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+}
+
+.intro-fighter img {
+    width: clamp(82px, 12vw, 134px);
+    height: clamp(82px, 12vw, 134px);
+    object-fit: contain;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    filter: drop-shadow(0 6px 10px rgba(3, 14, 28, 0.65));
+}
+
+.intro-fighter.is-left img {
+    animation: enterLeft 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.intro-fighter.is-right img {
+    animation: enterRight 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes enterLeft {
+    0%   { opacity: 0; transform: translateX(-48px) scale(0.86); }
+    100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+@keyframes enterRight {
+    0%   { opacity: 0; transform: translateX(48px) scale(0.86); }
+    100% { opacity: 1; transform: translateX(0) scale(1); }
+}
+
+.intro-fighter span {
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    color: #e4faff;
+}
+
+.intro-vs-badge {
+    font-family: 'Baloo 2', cursive;
+    font-size: clamp(26px, 4vw, 42px);
+    font-weight: 900;
+    color: #ffe37a;
+    text-shadow: 0 4px 0 rgba(4, 15, 29, 0.9), 0 0 18px rgba(255, 196, 79, 0.45);
+}
+
+.intro-meta-pills {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+}
+
+.intro-meta-pills span {
+    padding: 5px 12px;
+    border: 1.5px solid rgba(101, 216, 232, 0.58);
+    border-radius: 999px;
+    background: rgba(8, 30, 52, 0.88);
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    color: #ccf6ff;
+}
+
+.intro-countdown {
+    min-height: 54px;
+    display: grid;
+    place-items: center;
+    font-family: 'Baloo 2', cursive;
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: #ffffff;
+    text-shadow: 0 4px 0 rgba(4, 14, 26, 0.9), 0 0 24px rgba(101, 216, 232, 0.85);
+}
+
+.intro-countdown.is-pop {
+    animation: countdownBeat 0.48s cubic-bezier(0.18, 0.89, 0.32, 1.28) forwards;
+}
+
+.intro-countdown.is-play {
+    color: #ffe26b;
+    text-shadow: 0 4px 0 rgba(4, 14, 26, 0.9), 0 0 26px rgba(255, 196, 79, 0.85);
+}
+
+@keyframes countdownBeat {
+    0%   { opacity: 0; transform: scale(1.65); }
+    35%  { opacity: 1; transform: scale(0.95); }
+    100% { opacity: 1; transform: scale(1); }
+}
+
+/* ---------- Final Winner Celebration ---------- */
+.winner-tie-emblem {
+    font-size: clamp(56px, 9vw, 84px);
+    line-height: 1;
+    filter: drop-shadow(0 8px 18px rgba(4, 14, 26, 0.72));
+    animation: bannerPopIn 0.48s cubic-bezier(0.22, 1.25, 0.36, 1) forwards;
+}
+
+.winner-margin-pill {
+    padding: 7px 18px;
+    border: 2px solid var(--gold);
+    border-radius: 999px;
+    background: rgba(58, 38, 8, 0.88);
+    font-size: clamp(12px, 1.35vw, 15px);
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #ffe899;
+}
+
+.winner-scores-grid {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+}
+
+.winner-score-box {
+    min-width: 160px;
+    padding: 8px 14px;
+    border: 2px solid rgba(139, 216, 233, 0.55);
+    border-radius: 12px;
+    background: rgba(8, 30, 52, 0.88);
+}
+
+.winner-score-box small {
+    display: block;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #9de8f7;
+}
+
+.winner-score-box b {
+    font-family: 'Baloo 2', cursive;
+    font-size: 22px;
+    color: var(--white);
+    font-variant-numeric: tabular-nums;
+}
+
+/* Gold celebration sparkles for Victory overlay */
+.celebration-confetti {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.confetti-spark {
+    position: absolute;
+    top: -12px;
+    width: 8px;
+    height: 8px;
+    border-radius: 2px;
+    opacity: 0;
+    animation: confettiFall 2.2s linear var(--delay, 0s) infinite;
+}
+
+@keyframes confettiFall {
+    0%   { opacity: 0; transform: translateY(0) rotate(0deg); }
+    12%  { opacity: 0.95; }
+    85%  { opacity: 0.85; }
+    100% { opacity: 0; transform: translateY(420px) rotate(360deg); }
+}
+
+.announcement-skip-btn {
+    padding: 6px 16px;
+    font-size: 11px;
+    margin-top: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .announcement-overlay,
+    .announcement-card,
+    .toss-coin-img,
+    .toss-math-row,
+    .toss-decision-banner,
+    .announcement-banner-img,
+    .intro-fighter img,
+    .intro-countdown,
+    .confetti-spark {
+        animation: none !important;
+        transition: none !important;
+    }
+}

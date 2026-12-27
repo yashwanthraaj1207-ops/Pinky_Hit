@@ -1,0 +1,14 @@
+"""
+Camera Configuration Module
+"""
+
+CAMERA_INDEX = 0
+
+FRAME_WIDTH = 1280
+FRAME_HEIGHT = 720
+
+CAMERA_FPS = 30
+
+FLIP_FRAME = True
+
+CAMERA_BACKEND = None

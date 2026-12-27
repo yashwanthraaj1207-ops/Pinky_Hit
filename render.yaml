@@ -1,0 +1,32 @@
+services:
+  - type: web
+    name: pinky-hit-backend
+    runtime: python
+    rootDir: backend
+    buildCommand: >-
+      pip install --upgrade pip &&
+      pip install -r requirements.txt &&
+      pip uninstall -y opencv-contrib-python opencv-python &&
+      pip install --no-deps --force-reinstall opencv-contrib-python-headless==4.11.0.86
+    startCommand: python -m communication.main
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.10.11"
+      - key: ENVIRONMENT
+        value: production
+      - key: HOST
+        value: "0.0.0.0"
+      - key: CAMERA_MODE
+        value: remote
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: MAX_SESSIONS
+        value: "6"
+      - key: MAX_VISION_WORKERS
+        value: "2"
+      - key: MAX_FRAME_BYTES
+        value: "524288"
+      - key: MAX_FRAME_DIMENSION
+        value: "1280"

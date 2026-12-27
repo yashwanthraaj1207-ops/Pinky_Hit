@@ -1,488 +1,133 @@
-# 🏏 PINKY HIT — AI-POWERED HAND CRICKET
+# Pinky Hit — Hand Cricket AI
 
-### Bringing the traditional game of hand cricket into the world of Artificial Intelligence.
-
-<p align="center">
-  <strong>Computer Vision | Machine Learning | Python | WebSockets | JavaScript</strong>
-</p>
+An AI-powered Hand Cricket game where a human player competes against **Mr. Bull** (an intelligent computer opponent) as **Ms. Pinky**, using real-time hand gesture recognition (runs 1–11) via webcam, Computer Vision, Machine Learning, and WebSockets.
 
 ---
 
-## 🌟 About the Project
+## Features
 
-Remember playing hand cricket with friends during school breaks?
-
-Showing fingers, predicting numbers, celebrating boundaries, and arguing over whether someone was OUT?
-
-**Pinky Hit brings that nostalgic experience into a digital world using Artificial Intelligence.**
-
-Pinky Hit is an AI-powered hand cricket application that combines Computer Vision, Machine Learning, and interactive web technologies to create an intelligent virtual cricket opponent.
-
-Instead of manually selecting numbers, players can use their hands in front of a camera. The system analyses hand gestures, recognises the displayed number, and processes the game in real time.
-
-Our goal is simple:
-
-**Make a traditional childhood game smarter, more interactive, and accessible through a web browser.**
+- Real-time browser webcam capture via `getUserMedia()` with mirrored live preview and 21-point hand skeleton overlay.
+- Recognition of 11 hand gestures (1–10 plus Dot gesture 11).
+- MediaPipe hand landmark extraction + 68-feature vector (normalized 21×3 coordinates + 5 wrist-to-fingertip distances).
+- Trained KNN gesture classifier (`knn_model.pkl`, `scaler.pkl`, `imputer.pkl`, `iqr_config.pkl`).
+- 10-frame gesture stabilization and hand-release gating between deliveries.
+- Easy, Medium, and Hard AI opponent strategies.
+- Multi-user isolated WebSocket game sessions with health-check endpoint and origin validation.
+- Full pixel-arcade winter stadium UI, animations, announcements, 63 audio assets, and persistent scoreboard history.
 
 ---
 
-## 🎯 Project Objectives
-
-- Transform traditional hand cricket into an AI-powered digital experience.
-- Recognise hand gestures using Computer Vision.
-- Train a Machine Learning model to classify hand gestures.
-- Develop an intelligent AI cricket opponent.
-- Implement real-time communication between the frontend and backend.
-- Create an engaging gaming experience with animations, sound effects, and interactive elements.
-- Make the application accessible through public web deployment.
-
----
-
-## ✨ Features
-
-### 🖐️ AI Hand Gesture Recognition
-- Detects and processes hand gestures.
-- Extracts relevant hand features.
-- Recognises displayed cricket numbers using a trained Machine Learning model.
-
-### 🧠 Machine Learning
-- KNN-based gesture classification.
-- Data preprocessing and feature extraction.
-- Data scaling and imputation.
-- Model evaluation and prediction.
-
-### 🤖 Intelligent AI Opponent
-- AI-controlled cricket opponent.
-- Difficulty management.
-- Strategy-based gameplay decisions.
-
-### 🏏 Cricket Game Engine
-- Toss mechanism.
-- Batting and bowling innings.
-- Run calculation.
-- Wicket detection.
-- Scoreboard management.
-- Match result calculation.
-
-### 🎮 Interactive Frontend
-- Custom game interface.
-- Character animations.
-- Ball and scoring animations.
-- Sound effects and background music.
-- Game transitions and announcements.
-
-### 🔌 Real-Time Communication
-- WebSocket-based communication.
-- Frontend and backend integration.
-- Live gesture prediction and game updates.
-
----
-
-## 🏗️ System Architecture
-
-Pinky Hit follows a modular architecture that separates the browser interface, AI processing, and game management.
+## Architecture
 
 ```text
-                  PLAYER
-                    |
-                    v
-             FRONTEND (BROWSER)
-          HTML + CSS + JavaScript
-                    |
-             Browser Camera
-                    |
-                    v
-              WEBSOCKET
-                    |
-                    v
-             PYTHON BACKEND
-                    |
-          +---------+---------+
-          |         |         |
-          v         v         v
-       AI ENGINE  GAME LOGIC  AI OPPONENT
-          |         |         |
-          v         v         v
-       GESTURE    SCORE      STRATEGY
-      PREDICTION  MANAGER    ENGINE
-          |         |         |
-          +---------+---------+
-                    |
-                    v
-             GAME RESULT
-                    |
-                    v
-              FRONTEND UI
+Browser (Vercel HTTPS)                Python Backend (Render WSS)
+──────────────────────                ───────────────────────────
+index.html + CSS + JS                 communication/main.py
+getUserMedia() -> <canvas> JPEG  ───► decode_camera_frame()
+                                      VisionPipeline.process_image()
+                                        ├─ ImageProcessor
+                                        ├─ HandDetector (MediaPipe)
+                                        ├─ LandmarkExtractor
+                                        ├─ FeatureExtractor (68 features)
+                                        ├─ GesturePredictor (shared KNN)
+                                        └─ GestureStabilizer (10 frames)
+Hand overlay + Game UI           ◄─── gesture_state / TOSS / BALL / MATCH
 ```
 
-### Main Components
-
-| Component | Responsibility |
-|---|---|
-| AI Engine | Hand detection and gesture recognition |
-| Machine Learning | Gesture classification |
-| AI Opponent | Intelligent cricket decisions |
-| Game Logic | Rules, innings and scoring |
-| Communication | Backend and WebSocket management |
-| Frontend | User interface and game animations |
+- **Local webcam mode** (`CAMERA_MODE=local`) remains available for local developer testing.
+- **Public deployment mode** (`CAMERA_MODE=remote`, default) never calls `cv2.VideoCapture(0)`.
 
 ---
 
-## 🛠️ Technology Stack
-
-### Programming Languages
-- Python
-- JavaScript
-- HTML5
-- CSS3
-
-### Artificial Intelligence & Computer Vision
-- OpenCV
-- cvzone (where used by the camera/vision implementation)
-- NumPy
-- Pandas
-- Scikit-learn
-
-### Machine Learning
-- K-Nearest Neighbors (KNN)
-- Data preprocessing
-- Feature extraction
-- Feature scaling
-- Missing-value imputation
-- Model evaluation
-
-### Backend
-- Python
-- WebSockets
-- ASGI server (according to the configured backend implementation)
-
-### Frontend
-- HTML
-- CSS
-- JavaScript
-- Browser Camera API
-
-### Deployment
-- GitHub — Source code management
-- Vercel — Frontend hosting
-- Render — Python backend hosting
-
----
-
-## 📂 Project Structure
+## Project Structure
 
 ```text
 Pinky_Hit/
-│
-├── frontend/
-│   ├── index.html
-│   ├── css/
-│   ├── js/
-│   ├── assets/
-│   │   ├── backgrounds/
-│   │   ├── characters/
-│   │   ├── effects/
-│   │   ├── images/
-│   │   ├── icons/
-│   │   └── sound/
-│   └── vercel.json
-│
 ├── backend/
 │   ├── ai_engine/
-│   │   ├── camera/
-│   │   ├── vision/
-│   │   ├── machine_learning/
-│   │   └── models/
-│   │
-│   ├── ai_opponent/
-│   │   ├── ai_player.py
-│   │   ├── difficulty_manager.py
-│   │   └── strategy_engine.py
-│   │
-│   ├── game_logic/
-│   │   ├── game_logic.py
-│   │   ├── innings_manager.py
-│   │   ├── score_manager.py
-│   │   ├── match_manager.py
-│   │   └── game_config.py
-│   │
-│   ├── communication/
-│   │   ├── server.py
-│   │   ├── websocket_manager.py
-│   │   ├── game_controller.py
-│   │   ├── vision_game_bridge.py
-│   │   └── main.py
-│   │
-│   └── requirements.txt
-│
+│   │   ├── camera/               # Optional local OpenCV webcam manager
+│   │   ├── machine_learning/     # GesturePredictor, preprocessing, training, evaluation
+│   │   ├── models/               # Tracked trained artifacts (knn_model, scaler, imputer, iqr_config)
+│   │   └── vision/               # MediaPipe detection, landmarks, features, stabilizer, pipeline
+│   ├── ai_opponent/              # AI player, difficulty manager, strategy engine
+│   ├── communication/            # Entry point, WebSocket server, session manager, bridge, controller
+│   ├── game_logic/               # Rules, innings, match, and score managers
+│   ├── .env.example              # Backend environment variable reference
+│   └── requirements.txt          # Pinned Python 3.10 dependencies
+├── frontend/
+│   ├── assets/                   # Backgrounds, sprites, animations, icons, audio
+│   ├── css/                      # Styles, animations, transitions, announcements
+│   ├── js/                       # env.js, config.js, websocket.js, camera.js, game.js, main.js, etc.
+│   ├── scripts/
+│   │   └── build-env.js          # Injects BACKEND_WS_URL into js/env.js at Vercel build time
+│   ├── index.html                # Static entry point
+│   └── vercel.json               # Vercel static config, permissions & security headers
 ├── dataset/
-│   ├── raw/
-│   └── processed/
-│
-├── tests/
-│
-├── README.md
-├── DEPLOYMENT.md
-└── .gitignore
+│   └── raw/                      # Local training CSV (excluded from git)
+├── tests/                        # Unit, integration, health-check & multi-session tests
+├── render.yaml                   # Render Web Service Blueprint
+├── DEPLOYMENT.md                 # Full Vercel + Render deployment instructions
+├── .gitignore
+└── README.md
 ```
-
-*Note: This structure represents the intended deployment layout. Keep actual file locations consistent with the final repository.*
 
 ---
 
-## ⚙️ How the AI Works
+## Tech Stack
 
-The AI processing pipeline consists of multiple stages.
-
-### 1. Image Acquisition
-
-The player's camera captures hand images through the browser.
-
-### 2. Hand Detection
-
-The vision system identifies the hand in the captured image.
-
-### 3. Landmark Extraction
-
-Relevant hand landmarks are extracted for further processing.
-
-### 4. Feature Extraction
-
-The extracted information is transformed into numerical features suitable for Machine Learning.
-
-### 5. Data Preprocessing
-
-The feature data is processed using the configured preprocessing pipeline, including scaling and imputation.
-
-### 6. Gesture Classification
-
-The trained KNN model predicts the hand gesture and corresponding cricket number.
-
-### 7. Game Processing
-
-The recognised number is passed to the game engine, where cricket rules, scores, innings, and wickets are evaluated.
-
-### 8. Result Display
-
-The frontend receives the game updates and displays the result using its scoreboard, animations, and sound effects.
+- **Frontend:** HTML5, CSS3, Vanilla JavaScript (`getUserMedia`, Canvas, WebSocket)
+- **Backend:** Python 3.10, `websockets`
+- **Computer Vision:** OpenCV, MediaPipe
+- **Machine Learning:** NumPy, Pandas (training), Scikit-learn (KNN), Joblib
+- **Hosting:** Vercel (Frontend), Render (Backend)
 
 ---
 
-## 💻 Running the Project Locally
+## Running Locally
 
-Follow these steps to run Pinky Hit on your computer.
+### 1. Install backend dependencies
 
-### Prerequisites
-
-Install the following:
-
-- Python 3.10 or the Python version supported by the project's dependencies.
-- Git
-- A modern web browser.
-- A working webcam.
-
-### Step 1: Clone the Repository
-
-```bash
-git clone https://github.com/yashwanthraaj1207-ops/Pinky_Hit.git
-
-cd Pinky_Hit
-```
-
-### Step 2: Create a Virtual Environment
-
-Windows:
-
-```bash
+```powershell
 python -m venv venv
-
-venv\Scripts\activate
+.\venv\Scripts\Activate.ps1
+pip install -r backend\requirements.txt
 ```
 
-Linux / macOS:
+### 2. Start the backend
 
-```bash
-python3 -m venv venv
-
-source venv/bin/activate
-```
-
-### Step 3: Install Dependencies
-
-```bash
-pip install -r backend/requirements.txt
-```
-
-### Step 4: Configure Environment Variables
-
-Create a `.env` file if the backend requires environment configuration.
-
-Configure the local frontend and backend URLs according to the project's settings.
-
-Never commit secrets or credentials.
-
-### Step 5: Start the Backend
-
-Open Terminal 1:
-
-```bash
+```powershell
 cd backend
+$env:CAMERA_MODE = "remote"
+python -m communication.main
 ```
 
-Start the Python server using the actual application entry point.
+The server listens on `ws://0.0.0.0:8765` with health endpoint `http://localhost:8765/health`.
 
-For example, if the application exports an ASGI object named `app` from `communication.main`:
+Set `$env:CAMERA_MODE = "local"` if you want Python itself to open your local webcam via OpenCV.
 
-```bash
-uvicorn communication.main:app --host 127.0.0.1 --port 8000 --reload
-```
+### 3. Serve the frontend
 
-The exact command must match the actual backend entry point.
-
-### Step 6: Start the Frontend
-
-Open Terminal 2:
-
-```bash
+```powershell
 cd frontend
+python -m http.server 3000
 ```
 
-For a plain HTML, CSS, and JavaScript frontend:
-
-```bash
-python -m http.server 5500
-```
-
-### Step 7: Open the Application
-
-Visit:
-
-```text
-http://localhost:5500
-```
-
-Allow camera permission when prompted.
-
-Ensure the frontend WebSocket configuration points to the local backend.
+Open `http://localhost:3000` in Chrome/Edge/Firefox and allow webcam access when starting a match.
 
 ---
 
-## ☁️ Deployment Architecture
+## Running Tests
 
-Pinky Hit is designed for deployment using a single GitHub repository and two independent hosting platforms.
-
-### Frontend — Vercel
-
-The frontend is deployed from the `frontend/` directory.
-
-Responsibilities:
-
-- Hosting the website.
-- Serving HTML, CSS, JavaScript, and assets.
-- Browser camera access.
-- Connecting to the backend.
-
-### Backend — Render
-
-The Python backend is deployed as a persistent web service.
-
-Responsibilities:
-
-- AI processing.
-- Hand gesture prediction.
-- Game logic.
-- AI opponent.
-- WebSocket communication.
-
-### Communication
-
-The frontend communicates with the backend through secure WebSocket connections using `WSS` in production.
-
-The browser captures the player's camera input and transmits the required data to the backend.
-
-For detailed deployment instructions, refer to `DEPLOYMENT.md`.
-
----
-
-## 🧪 Testing
-
-The project includes tests for important application components.
-
-Testing areas include:
-
-- Camera processing.
-- Hand detection.
-- Feature extraction.
-- KNN prediction.
-- Game logic.
-- Innings management.
-- Score management.
-- Match management.
-- AI opponent.
-- Difficulty management.
-- Game controller.
-- WebSocket manager.
-- Backend server.
-
-Run the tests using:
-
-```bash
-pytest tests/
+```powershell
+$env:PYTHONPATH = "backend"
+pytest tests -v
 ```
 
 ---
 
-## 🔮 Future Enhancements
+## Deployment
 
-- Multiplayer hand cricket.
-- Improved gesture recognition accuracy.
-- Additional AI difficulty levels.
-- Advanced AI opponent strategies.
-- Player statistics and match history.
-- Leaderboards.
-- Improved mobile responsiveness.
-- Performance optimisation for real-time inference.
-- Cloud-based model improvements.
+See [DEPLOYMENT.md](DEPLOYMENT.md) for exact Vercel, Render, environment variable, CORS, and post-deployment verification steps.
 
----
-
-## ❤️ The Story Behind Pinky Hit
-
-Every great project begins with a simple idea.
-
-Hand cricket was never just about numbers. It was about friendship, competition, quick decisions, and unforgettable childhood memories.
-
-We wanted to bring that experience into a modern digital environment.
-
-Instead of clicking buttons to select numbers, why not let players use their actual hands?
-
-That question became the foundation of Pinky Hit.
-
-Through Computer Vision, Machine Learning, and software engineering, we are turning a familiar childhood game into an interactive AI-powered experience.
-
-**Built with curiosity, creativity, and a love for cricket.**
-
----
-
-## 👨‍💻 Project Information
-
-**Project Name:** Pinky Hit
-
-**Category:** Artificial Intelligence / Machine Learning / Computer Vision / Web Development
-
-**Repository:**  
-https://github.com/yashwanthraaj1207-ops/Pinky_Hit
-
-**Developer:** Yashwanth Raaj
-
----
-
-## 📜 License
-
-Add the project's chosen open-source license here before publishing. Until a license is selected, all rights remain with the copyright holder.
-
----
-
-<p align="center">
-  <strong>🏏 PINKY HIT — Where Childhood Meets Artificial Intelligence.</strong>
-</p>
+- **Vercel:** Root Directory `frontend`, Framework Preset `Other`, Build Command `node scripts/build-env.js`, Output Directory `.`, env var `BACKEND_WS_URL`.
+- **Render:** Root Directory `backend`, Start Command `python -m communication.main`, Health Check Path `/health`, env vars `ENVIRONMENT=production`, `HOST=0.0.0.0`, `CAMERA_MODE=remote`, `ALLOWED_ORIGINS`.

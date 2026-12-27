@@ -1,0 +1,1464 @@
+/* ============================================================
+   PINKY HIT 2.0 — MATCH, RESULT & SCOREBOARD STYLING
+   Full-Screen Winter Pixel-Art Theme + Character Switching
+   ============================================================ */
+
+/* ---------- Match Screen Container (Unified Winter Background) ---------- */
+.match-screen {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: 100%;
+    height: 100%;
+    min-height: 100%;
+    padding: 0;
+    overflow: hidden;
+    background-color: #07192d;
+}
+
+.match-screen.active {
+    overflow: hidden;
+}
+
+/* Seamless full-screen frosted winter stadium backdrop (pinned behind scrolling content) */
+.match-screen::before {
+    content: "";
+    position: absolute;
+    inset: -16px;
+    z-index: 0;
+    pointer-events: none;
+    background-color: #07192d;
+    background-image:
+        linear-gradient(180deg, rgba(6, 21, 39, 0.72) 0%, rgba(9, 31, 56, 0.56) 46%, rgba(5, 17, 32, 0.80) 100%),
+        url('../assets/backgrounds/winter_stadium.png?v=2.6');
+    background-size: cover;
+    background-position: center 64%;
+    background-repeat: no-repeat;
+    filter: blur(5px) saturate(1.06);
+    transform: scale(1.03);
+}
+
+.match-scroll {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    overflow-y: auto;
+    overflow-x: hidden;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: clamp(10px, 1.8vh, 20px) clamp(12px, 2.2vw, 32px);
+    scrollbar-width: thin;
+    scrollbar-color: rgba(101, 216, 232, 0.35) transparent;
+}
+
+.match-scroll::-webkit-scrollbar {
+    width: 6px;
+}
+
+.match-scroll::-webkit-scrollbar-thumb {
+    background: rgba(101, 216, 232, 0.35);
+    border-radius: 999px;
+}
+
+/* Snow layers use shared styles from style.css; keep behind .match-scroll */
+.match-screen .snow-layer {
+    z-index: 0;
+}
+
+.match-shell {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 1320px;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: clamp(8px, 1.4vh, 15px);
+}
+
+
+/* ============================================================
+   SECTION A — SCORE HEADER
+   ============================================================ */
+.match-header {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    align-items: center;
+    gap: clamp(10px, 1.6vw, 20px);
+    padding: clamp(8px, 1.1vh, 12px) clamp(12px, 1.6vw, 20px);
+    border: 2px solid var(--cyan);
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(14, 48, 82, 0.90) 0%, rgba(7, 25, 45, 0.94) 100%);
+    backdrop-filter: blur(8px);
+    box-shadow:
+        inset 0 1px 0 rgba(201, 243, 255, 0.35),
+        inset 0 -3px 0 rgba(5, 18, 32, 0.55),
+        0 5px 0 rgba(4, 15, 29, 0.72),
+        0 0 22px rgba(101, 216, 232, 0.18);
+}
+
+.team-score {
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    gap: clamp(8px, 1vw, 14px);
+}
+
+.team-score.right {
+    justify-content: flex-end;
+    text-align: right;
+}
+
+.team-score-text {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+}
+
+.character {
+    flex: 0 0 auto;
+    width: clamp(38px, 3.6vw, 50px);
+    height: clamp(38px, 3.6vw, 50px);
+    display: grid;
+    place-items: center;
+    font-size: clamp(22px, 2.2vw, 28px);
+    line-height: 1;
+    border: 2px solid rgba(155, 223, 240, 0.65);
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(25, 76, 118, 0.9), rgba(10, 34, 58, 0.95));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25), 0 3px 0 rgba(4, 14, 26, 0.65);
+}
+
+.team-batting .character {
+    border-color: rgba(255, 165, 190, 0.85);
+}
+
+.team-bowling .character {
+    border-color: rgba(101, 216, 232, 0.85);
+}
+
+.team-score b,
+.team-score strong,
+.team-score small {
+    display: block;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.team-score b {
+    font-size: clamp(11px, 1vw, 13px);
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    color: #ff9fb3;
+}
+
+.team-bowling b {
+    color: #7ee6f5;
+}
+
+.team-score strong {
+    font-family: 'Baloo 2', cursive;
+    font-size: clamp(20px, 2.2vw, 30px);
+    font-weight: 800;
+    line-height: 1.02;
+    color: var(--white);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 2px 0 #07192d;
+}
+
+.team-bowling strong {
+    color: #ffe07d;
+}
+
+.team-score small {
+    font-size: clamp(10px, 0.9vw, 12px);
+    font-weight: 800;
+    letter-spacing: 0.7px;
+    color: #b5e9f6;
+}
+
+.match-meta {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: nowrap;
+    gap: clamp(6px, 0.9vw, 12px);
+}
+
+.meta-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: clamp(6px, 0.8vh, 9px) clamp(10px, 1.2vw, 16px);
+    border: 2px solid rgba(139, 216, 233, 0.75);
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(11, 39, 68, 0.95), rgba(7, 25, 45, 0.98));
+    box-shadow: inset 0 1px 0 rgba(201, 243, 255, 0.2), 0 3px 0 rgba(4, 14, 26, 0.65);
+    font-size: clamp(11px, 0.95vw, 13px);
+    font-weight: 900;
+    letter-spacing: 0.8px;
+    color: #c9f3ff;
+    white-space: nowrap;
+}
+
+.meta-pill b {
+    color: var(--gold);
+    font-size: clamp(13px, 1.15vw, 16px);
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* ============================================================
+   SECTION B — LIVE CAMERA PANEL
+   ============================================================ */
+.camera-panel {
+    flex: 0 0 auto;
+    align-self: center;
+    width: min(460px, 100%);
+    padding: 8px 10px 10px;
+    border: 2px solid var(--cyan);
+    border-radius: 16px;
+    background: linear-gradient(180deg, rgba(11, 37, 65, 0.94), rgba(6, 21, 38, 0.97));
+    backdrop-filter: blur(8px);
+    box-shadow:
+        inset 0 1px 0 rgba(201, 243, 255, 0.35),
+        0 6px 0 rgba(4, 15, 29, 0.72),
+        0 0 24px rgba(101, 216, 232, 0.20);
+}
+
+.camera-panel-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 6px;
+    padding: 0 2px;
+}
+
+.camera-title {
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    color: var(--ice);
+    white-space: nowrap;
+}
+
+#cameraFeedStatus {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px 8px;
+    border: 1px solid rgba(255, 196, 79, 0.45);
+    border-radius: 999px;
+    background: rgba(255, 196, 79, 0.12);
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 0.7px;
+    color: #ffe07d;
+    white-space: nowrap;
+}
+
+#cameraFeedStatus::before {
+    content: "";
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 6px var(--gold);
+}
+
+#cameraFeedStatus.camera-live {
+    color: #7dffb8;
+    border-color: rgba(92, 227, 161, 0.55);
+    background: rgba(92, 227, 161, 0.14);
+}
+
+#cameraFeedStatus.camera-live::before {
+    background: #5ce3a1;
+    box-shadow: 0 0 8px #5ce3a1;
+}
+
+.camera-viewport {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    border: 2px solid rgba(101, 216, 232, 0.55);
+    border-radius: 10px;
+    background: radial-gradient(circle at 50% 45%, rgba(20, 62, 98, 0.55), rgba(4, 15, 28, 0.96));
+    box-shadow: inset 0 2px 12px rgba(2, 10, 20, 0.75);
+}
+
+#liveCameraVideo {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    transform: scaleX(-1);
+    opacity: 0;
+    transition: opacity 0.2s ease;
+    background: transparent;
+}
+
+#cameraOverlayCanvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.camera-viewport.has-video #liveCameraVideo,
+.camera-viewport.has-video #cameraOverlayCanvas {
+    opacity: 1;
+}
+
+.camera-viewport.has-video #liveCameraImage {
+    opacity: 0;
+}
+
+#liveCameraImage {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+#liveCameraImage[src^="data:image"] {
+    opacity: 1;
+}
+
+.camera-placeholder {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    padding: 12px;
+    text-align: center;
+    color: #c7eaf2;
+    font-size: 13px;
+    font-weight: 800;
+    pointer-events: none;
+}
+
+.camera-placeholder-icon {
+    font-size: 24px;
+    opacity: 0.75;
+}
+
+.camera-placeholder small {
+    font-size: 11px;
+    font-weight: 700;
+    color: rgba(183, 231, 245, 0.72);
+}
+
+.camera-viewport.has-frame .camera-placeholder,
+.camera-viewport.has-video .camera-placeholder,
+.camera-viewport:has(#liveCameraImage[src^="data:image"]) .camera-placeholder {
+    display: none;
+}
+
+
+/* ============================================================
+   SECTION C — CRICKET STADIUM STAGE
+   Automatic position switching via #stageArena.ai-batting
+   ============================================================ */
+.match-stage {
+    position: relative;
+    flex: 1 0 auto;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 100%;
+    min-height: clamp(250px, 34vh, 430px);
+    padding: clamp(10px, 1.4vh, 18px) clamp(12px, 2vw, 28px) clamp(12px, 1.8vh, 22px);
+    border: 2px solid var(--cyan);
+    border-radius: 18px;
+    overflow: hidden;
+    background-color: #0e355b;
+    background-image:
+        linear-gradient(180deg, rgba(6, 22, 42, 0.36) 0%, rgba(6, 22, 42, 0.04) 44%, rgba(6, 22, 42, 0.50) 100%),
+        url('../assets/backgrounds/winter_stadium.png?v=2.6');
+    background-size: cover;
+    background-position: center 72%;
+    background-repeat: no-repeat;
+    box-shadow:
+        inset 0 1px 0 rgba(201, 243, 255, 0.35),
+        inset 0 0 36px rgba(5, 19, 36, 0.40),
+        0 7px 0 rgba(4, 15, 29, 0.76),
+        0 18px 34px rgba(2, 10, 22, 0.52),
+        0 0 26px rgba(101, 216, 232, 0.14);
+}
+
+.stage-banner {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 36px;
+}
+
+.stage-label {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 22px;
+    border: 2px solid rgba(155, 223, 240, 0.85);
+    border-radius: 999px;
+    background: linear-gradient(180deg, rgba(12, 42, 72, 0.92), rgba(6, 22, 40, 0.95));
+    box-shadow: 0 4px 0 rgba(4, 14, 26, 0.7), 0 0 16px rgba(101, 216, 232, 0.25);
+    font-family: 'Baloo 2', cursive;
+    font-size: clamp(14px, 1.45vw, 20px);
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: var(--ice);
+    text-transform: uppercase;
+    text-shadow: 0 2px 0 rgba(4, 14, 26, 0.85);
+    transition: border-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+}
+
+/* Consistent 4-column symmetric grid: equal column widths keep Keeper+Wicket, Batter,
+   Center Pitch, and Bowler balanced with uniform spacing on every viewport (both innings). */
+.stage-arena {
+    --label-offset: 30px;
+    flex: 1 1 auto;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    align-items: end;
+    justify-items: center;
+    gap: clamp(8px, 1.2vw, 16px);
+    width: 100%;
+    max-width: min(96%, 1080px);
+    margin: 0 auto;
+    padding: clamp(6px, 1vh, 14px) 0 clamp(16px, 2.8vh, 32px);
+}
+
+/* Three fixed role containers (#keeperSlot, #batterSlot, #bowlerSlot) around the center pitch.
+   Characters move into their active role slot dynamically so alignment never shifts between innings. */
+.role-slot {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    min-width: 0;
+}
+
+/* Fixed wicket keeper + batting-end stumps unit (never shifts or flips on innings change) */
+.batting-wicket {
+    width: 100%;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: clamp(6px, 0.9vw, 12px);
+}
+
+/* Consistent positioning container shared across all three characters (Keeper, Batter, Bowler) */
+.stage-keeper,
+.stage-character {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
+}
+
+.stage-character {
+    width: 100%;
+}
+
+.keeper-role {
+    border-color: rgba(92, 227, 161, 0.65);
+    color: #9bf7c8;
+}
+
+.keeper-frame,
+.character-frame {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 0 auto;
+}
+
+.keeper-frame {
+    width: clamp(92px, 11.5vw, 164px);
+    height: clamp(92px, 15.8vh, 164px);
+}
+
+.keeper-frame::after {
+    content: "";
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    width: 72%;
+    height: 13px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(6, 24, 46, 0.68) 0%, rgba(92, 227, 161, 0.14) 55%, transparent 78%);
+    pointer-events: none;
+}
+
+.stage-keeper img {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    filter: drop-shadow(0 4px 4px rgba(4, 15, 29, 0.45));
+    user-select: none;
+    pointer-events: none;
+}
+
+.keeper-name {
+    border-color: rgba(92, 227, 161, 0.72);
+    color: #d8ffea;
+}
+
+/* Fixed role slot placement — no character-specific order swaps required */
+.slot-keeper {
+    grid-column: 1;
+}
+
+.slot-batter {
+    grid-column: 2;
+}
+
+.stage-center {
+    grid-column: 3;
+}
+
+.slot-bowler {
+    grid-column: 4;
+}
+
+/* Grounded Wooden Batting-End Stumps (aligned directly with the characters' ground baseline) */
+.stage-stumps {
+    position: relative;
+    flex: 0 0 auto;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 5px;
+    width: 40px;
+    height: clamp(54px, 8vh, 78px);
+    margin-bottom: var(--label-offset);
+    pointer-events: none;
+    filter: drop-shadow(0 5px 5px rgba(4, 15, 29, 0.6));
+}
+
+.stage-stumps::after {
+    content: "";
+    position: absolute;
+    bottom: -4px;
+    left: 50%;
+    width: 52px;
+    height: 10px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(6, 22, 42, 0.62) 0%, transparent 78%);
+    z-index: -1;
+}
+
+.stage-stumps i {
+    display: block;
+    width: 7px;
+    height: 100%;
+    border: 1.5px solid #143652;
+    border-radius: 3px 3px 1px 1px;
+    background: linear-gradient(90deg, #fff5d4 0%, #f1c66b 58%, #cf8f3a 100%);
+    transform-origin: center bottom;
+}
+
+.stage-stumps b {
+    position: absolute;
+    top: -3px;
+    left: 2px;
+    right: 2px;
+    height: 6px;
+    border: 1.5px solid #143652;
+    border-radius: 3px;
+    background: linear-gradient(180deg, #ffe9a3 0%, #d89b3b 100%);
+    transform-origin: center center;
+}
+
+.stage-role {
+    padding: 2px 11px;
+    border: 1px solid rgba(101, 216, 232, 0.65);
+    border-radius: 999px;
+    background: rgba(7, 25, 45, 0.88);
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.1px;
+    color: #9feaff;
+    text-transform: uppercase;
+}
+
+.stage-character.is-batter .stage-role {
+    border-color: rgba(255, 212, 102, 0.92);
+    background: rgba(72, 42, 8, 0.90);
+    color: #ffe384;
+    box-shadow: 0 0 12px rgba(255, 196, 79, 0.35);
+}
+
+.character-frame {
+    width: clamp(104px, 13.5vw, 186px);
+    height: clamp(104px, 18vh, 186px);
+}
+
+/* Grounded contact shadow connecting boots/feet cleanly to the ice pitch */
+.character-frame::after {
+    content: "";
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    width: 66%;
+    height: 15px;
+    transform: translateX(-50%);
+    border-radius: 50%;
+    background: radial-gradient(ellipse at center, rgba(6, 24, 46, 0.72) 0%, rgba(101, 216, 232, 0.14) 55%, transparent 78%);
+    pointer-events: none;
+}
+
+.stage-character.is-batter .character-frame::after {
+    background: radial-gradient(ellipse at center, rgba(6, 24, 46, 0.72) 0%, rgba(255, 196, 79, 0.38) 46%, transparent 78%);
+}
+
+.stage-character img {
+    position: relative;
+    z-index: 1;
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    object-position: center bottom;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    filter: drop-shadow(0 4px 4px rgba(4, 15, 29, 0.45));
+    transform-origin: center bottom;
+    user-select: none;
+    pointer-events: none;
+}
+
+/* All character sprites are now oriented correctly on disk (batters face RIGHT, bowlers face LEFT).
+   No CSS horizontal mirroring is needed inside #stageArena. */
+
+.stage-name {
+    padding: 4px 14px;
+    border: 2px solid rgba(155, 223, 240, 0.78);
+    border-radius: 9px;
+    background: linear-gradient(180deg, rgba(11, 38, 66, 0.94), rgba(6, 22, 40, 0.96));
+    box-shadow: 0 3px 0 rgba(4, 14, 26, 0.75);
+    font-size: clamp(10px, 0.95vw, 12px);
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    color: var(--white);
+    white-space: nowrap;
+}
+
+.stage-character.is-batter .stage-name {
+    border-color: var(--gold);
+    color: #ffe899;
+}
+
+/* Center Pitch, Effects, and Cricket Ball (Unobstructed, Dead-Center at 50%) */
+.stage-center {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+    min-height: clamp(130px, 21vh, 226px);
+    padding-bottom: 28px;
+}
+
+.stage-effect-layer {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 100%;
+    height: clamp(66px, 11vh, 116px);
+    pointer-events: none;
+}
+
+.score-effect {
+    max-width: min(210px, 95%);
+    max-height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.45);
+    filter: drop-shadow(0 6px 14px rgba(4, 15, 29, 0.65));
+    pointer-events: none;
+}
+
+.score-effect:not([src]),
+.score-effect[src=""] {
+    display: none;
+}
+
+.dot-ball-badge {
+    position: absolute;
+    padding: 6px 18px;
+    border: 2px solid var(--ice);
+    border-radius: 10px;
+    background: linear-gradient(180deg, rgba(24, 72, 110, 0.95), rgba(8, 30, 52, 0.98));
+    box-shadow: 0 4px 0 rgba(4, 14, 26, 0.8), 0 0 18px rgba(101, 216, 232, 0.45);
+    font-family: 'Baloo 2', cursive;
+    font-size: clamp(14px, 1.5vw, 22px);
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: var(--ice);
+    opacity: 0;
+    visibility: hidden;
+    transform: scale(0.6);
+    pointer-events: none;
+}
+
+.stage-pitch-zone {
+    position: relative;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    width: 100%;
+    height: clamp(46px, 7vh, 72px);
+}
+
+.stage-pitch {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 6px;
+    height: 18px;
+    border-top: 2px solid rgba(201, 243, 255, 0.56);
+    border-bottom: 2px solid rgba(101, 216, 232, 0.50);
+    border-radius: 50% / 100%;
+    background: linear-gradient(180deg, rgba(164, 236, 252, 0.18), rgba(50, 142, 184, 0.28));
+    box-shadow: 0 0 16px rgba(101, 216, 232, 0.24);
+}
+
+.pitch-crease {
+    position: absolute;
+    top: -1px;
+    bottom: -1px;
+    width: 3px;
+    background: rgba(244, 251, 255, 0.72);
+    border-radius: 2px;
+}
+
+.crease-left {
+    left: 10%;
+}
+
+.crease-right {
+    right: 10%;
+}
+
+.stage-ball {
+    position: absolute;
+    left: 50%;
+    bottom: 14px;
+    z-index: 6;
+    width: clamp(28px, 3vw, 40px);
+    height: clamp(28px, 3vw, 40px);
+    object-fit: contain;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    transform: translate(calc(-50% + var(--ball-start-x, 155px)), -54px) scale(0.84);
+    opacity: 0;
+    visibility: hidden;
+    filter: drop-shadow(0 6px 10px rgba(4, 15, 29, 0.72)) drop-shadow(0 0 12px rgba(101, 232, 255, 0.42));
+    pointer-events: none;
+    will-change: transform, opacity;
+}
+
+.stage-ball[hidden],
+.stage-ball[data-ball-state="HIDDEN"] {
+    display: block;
+    opacity: 0;
+    visibility: hidden;
+}
+
+.stage-ball[data-ball-state="BOWLING"],
+.stage-ball[data-ball-state="BATTER_INTERACTION"],
+.stage-ball[data-ball-state="RESULT_ANIMATION"] {
+    display: block;
+    visibility: visible;
+}
+
+
+/* ============================================================
+   SECTION D — MATCH INFORMATION CARDS
+   ============================================================ */
+.match-info-row {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: stretch;
+    gap: clamp(8px, 1.4vw, 16px);
+    width: 100%;
+}
+
+.info-card {
+    display: flex;
+    align-items: center;
+    gap: clamp(10px, 1.2vw, 14px);
+    min-width: 0;
+    min-height: clamp(76px, 9.2vh, 96px);
+    padding: clamp(10px, 1.2vw, 14px) clamp(12px, 1.4vw, 18px);
+    border: 2px solid rgba(101, 216, 232, 0.85);
+    border-radius: 14px;
+    background: linear-gradient(180deg, rgba(12, 42, 72, 0.90), rgba(6, 23, 42, 0.95));
+    backdrop-filter: blur(8px);
+    box-shadow:
+        inset 0 1px 0 rgba(201, 243, 255, 0.25),
+        0 5px 0 rgba(4, 15, 29, 0.72),
+        0 10px 20px rgba(2, 10, 22, 0.42);
+}
+
+.info-icon {
+    flex: 0 0 auto;
+    width: clamp(38px, 3.2vw, 48px);
+    height: clamp(38px, 3.2vw, 48px);
+    display: grid;
+    place-items: center;
+    font-size: clamp(20px, 2vw, 26px);
+    border: 2px solid rgba(155, 223, 240, 0.42);
+    border-radius: 11px;
+    background: rgba(20, 62, 98, 0.65);
+}
+
+.info-content {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.info-card small {
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.2px;
+    color: #7ee6f5;
+    text-transform: uppercase;
+}
+
+.info-card b {
+    font-family: 'Baloo 2', cursive;
+    font-size: clamp(18px, 1.85vw, 25px);
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--gold);
+    overflow-wrap: anywhere;
+    font-variant-numeric: tabular-nums;
+}
+
+.info-card span:not(.info-icon) {
+    font-size: clamp(11px, 0.9vw, 12px);
+    font-weight: 700;
+    line-height: 1.25;
+    color: #cbeff8;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.info-card.last-ball {
+    justify-content: center;
+    text-align: center;
+    border-color: rgba(255, 196, 79, 0.72);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 232, 160, 0.25),
+        0 5px 0 rgba(4, 15, 29, 0.72),
+        0 0 18px rgba(255, 196, 79, 0.12);
+}
+
+.info-card.last-ball small {
+    color: #ffe08a;
+}
+
+.info-card.last-ball b {
+    color: var(--white);
+}
+
+.info-card.ai-info {
+    text-align: right;
+    justify-content: flex-end;
+}
+
+
+/* ============================================================
+   SECTION E — FOOTER (Reorganized Without Demo Ball Button)
+   ============================================================ */
+.match-footer {
+    flex: 0 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    padding: 4px 0 2px;
+}
+
+.match-footer .pixel-btn {
+    min-width: 124px;
+    padding: 8px 20px;
+    font-size: 13px;
+}
+
+.connection-state {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 8px 18px;
+    border: 1.5px solid rgba(145, 217, 233, 0.65);
+    border-radius: 999px;
+    background: rgba(9, 32, 56, 0.92);
+    backdrop-filter: blur(8px);
+    box-shadow: inset 0 1px 0 rgba(201, 243, 255, 0.18), 0 3px 0 rgba(4, 14, 26, 0.65);
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.9px;
+    color: var(--ice);
+    white-space: nowrap;
+}
+
+.connection-state i {
+    display: inline-block;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--gold);
+    box-shadow: 0 0 6px var(--gold);
+}
+
+.connection-state.is-connected {
+    border-color: rgba(92, 227, 161, 0.65);
+    color: #c8ffe4;
+}
+
+.connection-state.is-connected i {
+    background: #5ce3a1;
+    box-shadow: 0 0 8px #5ce3a1;
+}
+
+.connection-state.is-disconnected {
+    border-color: rgba(255, 140, 120, 0.65);
+    color: #ffd3ca;
+}
+
+.connection-state.is-disconnected i {
+    background: var(--coral);
+    box-shadow: 0 0 8px var(--coral);
+}
+
+
+/* ============================================================
+   RESULT SCREEN
+   ============================================================ */
+.result-screen {
+    background-image:
+        linear-gradient(180deg, #09213a55, #09213a88),
+        url('../assets/images/transition-background.webp?v=2.6');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+}
+
+.result-panel {
+    width: min(570px, 94vw);
+    padding: 22px 26px;
+}
+
+.result-panel h1 {
+    font-size: clamp(29px, 4vw, 44px);
+    margin-bottom: 12px;
+}
+
+.winner-card {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 13px;
+    padding: 12px;
+    background: #173e5b;
+    border: 2px solid #77c6dc;
+    border-radius: 12px;
+    margin-bottom: 12px;
+}
+
+.winner-card > span {
+    font-size: 39px;
+}
+
+.winner-card b,
+.winner-card strong {
+    display: block;
+}
+
+.winner-card b {
+    font-size: 17px;
+}
+
+.winner-card strong {
+    font-size: 22px;
+    color: #ffe176;
+}
+
+.result-table {
+    background: #173a56;
+    border: 2px solid #72bfd4;
+    border-radius: 12px;
+    padding: 6px 14px;
+    margin-bottom: 16px;
+}
+
+.result-table div {
+    display: flex;
+    justify-content: space-between;
+    padding: 8px 3px;
+    border-bottom: 1px solid #76b6ca55;
+    font-weight: 1000;
+}
+
+.result-table div:last-child {
+    border: 0;
+}
+
+.result-table span {
+    color: #c5eff7;
+}
+
+.result-table b {
+    color: #ffdb77;
+    font-size: 19px;
+    font-variant-numeric: tabular-nums;
+}
+
+
+/* ============================================================
+   PERSISTENT SCOREBOARD HISTORY
+   ============================================================ */
+.scoreboard-panel {
+    width: min(680px, 95vw);
+    max-height: min(86vh, 760px);
+    display: flex;
+    flex-direction: column;
+    padding: 24px 26px;
+}
+
+.saved-score-list {
+    flex: 1 1 auto;
+    min-height: 120px;
+    max-height: 440px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 4px 2px 6px;
+    margin-bottom: 14px;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(101, 216, 232, 0.4) transparent;
+}
+
+.history-empty {
+    padding: 28px 16px;
+    border: 2px dashed rgba(139, 216, 233, 0.35);
+    border-radius: 12px;
+    text-align: center;
+    color: #b7e4f2;
+    font-weight: 800;
+}
+
+.history-card {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 12px 14px;
+    border: 2px solid rgba(101, 216, 232, 0.55);
+    border-radius: 12px;
+    background: linear-gradient(180deg, rgba(18, 56, 88, 0.90), rgba(9, 31, 52, 0.94));
+    box-shadow: 0 3px 0 rgba(4, 15, 29, 0.65);
+}
+
+.history-card.is-win {
+    border-color: rgba(92, 227, 161, 0.68);
+}
+
+.history-card.is-loss {
+    border-color: rgba(255, 140, 120, 0.68);
+}
+
+.history-card.is-tie {
+    border-color: rgba(255, 196, 79, 0.72);
+}
+
+.history-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+}
+
+.history-winner {
+    font-family: 'Baloo 2', cursive;
+    font-size: 18px;
+    font-weight: 800;
+    color: #ffe384;
+}
+
+.history-date {
+    font-size: 11px;
+    font-weight: 800;
+    color: #9dd4e6;
+}
+
+.history-scores {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 8px;
+}
+
+.history-inning {
+    padding: 7px 10px;
+    border-radius: 8px;
+    background: rgba(7, 25, 45, 0.68);
+    border: 1px solid rgba(120, 201, 221, 0.25);
+    font-size: 12px;
+    font-weight: 800;
+    color: #e4f8ff;
+    font-variant-numeric: tabular-nums;
+}
+
+.history-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    font-size: 11px;
+    font-weight: 800;
+    color: #bceaf7;
+}
+
+.history-meta span {
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(101, 216, 232, 0.14);
+}
+
+.scoreboard-actions button {
+    margin-top: 0;
+}
+
+
+/* ============================================================
+   RESPONSIVE BREAKPOINTS
+   1920x1080 | 1600x900 | 1366x768 | 1280x720 | Tablet | Mobile
+   ============================================================ */
+
+/* Reserve right gutter so fixed top-right mute button never overlaps match header */
+@media (max-width: 1500px) {
+    .match-header {
+        padding-right: 64px;
+    }
+}
+
+/* Compact laptop heights (1366x768, 1280x720) */
+@media (max-height: 820px) and (min-width: 761px) {
+    .match-scroll {
+        padding: 10px clamp(12px, 2vw, 24px);
+    }
+
+    .match-shell {
+        gap: 8px;
+    }
+
+    .match-header {
+        padding: 7px 14px;
+    }
+
+    .character {
+        width: 40px;
+        height: 40px;
+        font-size: 22px;
+    }
+
+    .team-score strong {
+        font-size: 22px;
+    }
+
+    .camera-panel {
+        width: min(350px, 100%);
+        padding: 6px 8px 8px;
+    }
+
+    .camera-panel-heading {
+        margin-bottom: 4px;
+    }
+
+    .match-stage {
+        min-height: 235px;
+        padding: 10px 18px 12px;
+    }
+
+    .stage-arena {
+        padding-bottom: clamp(12px, 2vh, 22px);
+    }
+
+    .character-frame {
+        width: clamp(108px, 13vw, 150px);
+        height: clamp(108px, 18vh, 148px);
+    }
+
+    .keeper-frame {
+        width: clamp(92px, 11vw, 136px);
+        height: clamp(92px, 16vh, 136px);
+    }
+
+    .stage-center {
+        min-height: 140px;
+        padding-bottom: 24px;
+    }
+
+    .stage-effect-layer {
+        height: 76px;
+    }
+
+    .info-card {
+        min-height: 70px;
+        padding: 8px 12px;
+    }
+
+    .info-card b {
+        font-size: 19px;
+    }
+
+    .match-footer .pixel-btn {
+        padding: 6px 16px;
+        font-size: 12px;
+    }
+}
+
+/* Tablets (<= 960px) — keep equal 4-column spacing */
+@media (max-width: 960px) {
+    .match-stage {
+        min-height: 260px;
+    }
+
+    .stage-arena {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .keeper-frame {
+        width: clamp(64px, 10vw, 112px);
+        height: clamp(64px, 13vh, 112px);
+    }
+
+    .stage-stumps {
+        width: 30px;
+        gap: 3px;
+    }
+
+    .info-card {
+        padding: 10px 12px;
+        gap: 9px;
+    }
+
+    .info-icon {
+        width: 36px;
+        height: 36px;
+        font-size: 19px;
+    }
+}
+
+/* Mobile & Small Tablets (<= 760px) */
+@media (max-width: 760px) {
+    .match-scroll {
+        padding: 10px;
+    }
+
+    .match-shell {
+        min-height: auto;
+        gap: 10px;
+    }
+
+    .match-header {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 8px;
+        padding: 9px 52px 9px 10px;
+    }
+
+    .match-meta {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        gap: 8px;
+    }
+
+    .character {
+        width: 34px;
+        height: 34px;
+        font-size: 18px;
+        border-radius: 9px;
+    }
+
+    .team-score strong {
+        font-size: 18px;
+    }
+
+    .camera-panel {
+        width: min(480px, 100%);
+    }
+
+    .match-stage {
+        min-height: 230px;
+        padding: 10px 8px 12px;
+    }
+
+    .stage-arena {
+        --label-offset: 24px;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 4px;
+    }
+
+    .batting-wicket {
+        gap: 3px;
+    }
+
+    .keeper-frame {
+        width: clamp(46px, 12vw, 76px);
+        height: clamp(48px, 12vw, 76px);
+    }
+
+    .stage-stumps {
+        width: 20px;
+        height: 40px;
+        gap: 2px;
+    }
+
+    .stage-stumps i {
+        width: 4px;
+    }
+
+    .stage-stumps::after {
+        width: 28px;
+    }
+
+    .character-frame {
+        width: clamp(60px, 16vw, 108px);
+        height: clamp(64px, 16vw, 108px);
+    }
+
+    .stage-name {
+        padding: 3px 7px;
+        font-size: 9px;
+        letter-spacing: 0.6px;
+    }
+
+    .stage-role {
+        font-size: 9px;
+        padding: 2px 7px;
+    }
+
+    .match-info-row {
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+    }
+
+    .info-card.last-ball {
+        grid-column: 1 / -1;
+        grid-row: 1;
+    }
+
+    .info-card {
+        min-height: 70px;
+        padding: 9px 10px;
+    }
+
+    .info-card b {
+        font-size: 17px;
+    }
+
+    .match-footer {
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 8px;
+    }
+
+    .match-footer .pixel-btn {
+        flex: 0 0 auto;
+        min-width: 104px;
+        font-size: 12px;
+        padding: 8px 14px;
+    }
+
+    .connection-state {
+        flex: 1 1 auto;
+        font-size: 10px;
+        padding: 7px 12px;
+    }
+}
+
+/* Narrow Mobile (<= 480px) */
+@media (max-width: 480px) {
+    .match-info-row {
+        grid-template-columns: 1fr;
+    }
+
+    .info-card.last-ball {
+        grid-column: auto;
+        grid-row: auto;
+    }
+
+    .info-card.ai-info {
+        flex-direction: row-reverse;
+        justify-content: flex-end;
+        text-align: left;
+    }
+
+    .match-footer {
+        flex-direction: column;
+        align-items: stretch;
+    }
+
+    .camera-title {
+        font-size: 10px;
+    }
+
+    #cameraFeedStatus {
+        font-size: 9px;
+    }
+
+    .meta-pill {
+        padding: 5px 10px;
+        font-size: 10px;
+    }
+
+    .scoreboard-actions {
+        flex-direction: column;
+    }
+}

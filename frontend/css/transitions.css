@@ -1,0 +1,234 @@
+/* ============================================================
+   PINKY HIT 2.0 — WINTER CRYSTAL SCREEN TRANSITIONS
+   Dedicated ~880ms 4-phase transition overlay
+   ============================================================ */
+
+.crystal-transition {
+    position: fixed;
+    inset: 0;
+    z-index: 900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.crystal-transition.is-active {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+
+/* Phase 1–3: Dark navy frosty swirl veil (never flashes white) */
+.crystal-backdrop {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    background-color: #06182c;
+    background-image:
+        radial-gradient(circle at 50% 50%, rgba(101, 216, 232, 0.28) 0%, rgba(8, 28, 52, 0.88) 54%, rgba(4, 14, 28, 0.96) 100%),
+        url('../assets/effects/transitions/winter_swirl.jpg?v=2.6');
+    background-size: cover;
+    background-position: center;
+    background-repeat: no-repeat;
+    backdrop-filter: blur(4px);
+    transform: scale(1.06);
+}
+
+.crystal-transition.is-active .crystal-backdrop {
+    animation: crystalBackdropFlow 0.88s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Cyan radial bloom behind the crystal */
+.crystal-glow {
+    position: absolute;
+    width: min(360px, 68vw);
+    height: min(360px, 68vw);
+    border-radius: 50%;
+    opacity: 0;
+    background: radial-gradient(
+        circle at center,
+        rgba(235, 252, 255, 0.72) 0%,
+        rgba(101, 216, 232, 0.42) 32%,
+        rgba(38, 128, 196, 0.14) 60%,
+        transparent 76%
+    );
+    transform: scale(0.35);
+    pointer-events: none;
+}
+
+.crystal-transition.is-active .crystal-glow {
+    animation: crystalGlowPulse 0.88s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Frost ring expanding outward */
+.crystal-frost-ring {
+    position: absolute;
+    width: min(170px, 34vw);
+    height: min(170px, 34vw);
+    border-radius: 50%;
+    border: 3px solid rgba(201, 243, 255, 0.82);
+    box-shadow:
+        0 0 22px rgba(101, 216, 232, 0.72),
+        inset 0 0 18px rgba(201, 243, 255, 0.45);
+    opacity: 0;
+    transform: scale(0.2);
+    pointer-events: none;
+}
+
+.crystal-transition.is-active .crystal-frost-ring {
+    animation: crystalFrostRing 0.76s cubic-bezier(0.16, 1, 0.3, 1) 0.14s forwards;
+}
+
+/* Central Ice Crystal Artwork */
+.crystal-core {
+    position: relative;
+    z-index: 2;
+    width: clamp(128px, 24vw, 220px);
+    height: clamp(128px, 24vw, 220px);
+    display: grid;
+    place-items: center;
+    opacity: 0;
+    transform: scale(0.16) rotate(-18deg);
+    filter: drop-shadow(0 0 22px rgba(101, 216, 232, 0.85))
+            drop-shadow(0 0 46px rgba(185, 243, 255, 0.42));
+}
+
+.crystal-transition.is-active .crystal-core {
+    animation: crystalCoreSequence 0.88s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.crystal-image {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    user-select: none;
+    pointer-events: none;
+}
+
+/* Pure CSS geometric fallback (shown only if image fails to load) */
+.crystal-fallback {
+    display: none;
+    position: relative;
+    width: 72%;
+    height: 72%;
+}
+
+.crystal-core.use-fallback .crystal-image {
+    display: none;
+}
+
+.crystal-core.use-fallback .crystal-fallback {
+    display: block;
+}
+
+.crystal-fallback::before,
+.crystal-fallback::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(135deg, #ffffff 0%, #99ecff 45%, #3aa3d8 85%, #16548a 100%);
+    clip-path: polygon(50% 0%, 72% 28%, 100% 50%, 72% 72%, 50% 100%, 28% 72%, 0% 50%, 28% 28%);
+}
+
+.crystal-fallback::after {
+    transform: rotate(45deg) scale(0.76);
+    opacity: 0.78;
+}
+
+/* Snow Burst Particles & Sparkles */
+.crystal-particles {
+    position: absolute;
+    inset: 0;
+    z-index: 3;
+    pointer-events: none;
+}
+
+.snow-burst-particle {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--size, 8px);
+    height: var(--size, 8px);
+    background: radial-gradient(circle at 35% 35%, #ffffff 0%, #b9f3ff 65%, rgba(101, 216, 232, 0.2) 100%);
+    border-radius: 2px;
+    box-shadow: 0 0 8px rgba(185, 243, 255, 0.9);
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+}
+
+.snow-burst-particle.is-sparkle {
+    border-radius: 0;
+    background: #ffffff;
+    box-shadow: 0 0 12px rgba(255, 255, 255, 0.95), 0 0 22px rgba(101, 216, 232, 0.85);
+    clip-path: polygon(50% 0%, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0% 50%, 38% 38%);
+}
+
+.crystal-transition.is-active .snow-burst-particle {
+    animation: crystalParticleBurst 0.68s cubic-bezier(0.16, 0.84, 0.3, 1) var(--delay, 0.14s) forwards;
+}
+
+
+/* ============================================================
+   KEYFRAMES — 4-PHASE WINTER CRYSTAL SEQUENCE (~880ms)
+   ============================================================ */
+@keyframes crystalBackdropFlow {
+    0%   { opacity: 0; transform: scale(1.08); }
+    24%  { opacity: 0.94; transform: scale(1.03); }
+    52%  { opacity: 0.98; transform: scale(1.01); }
+    100% { opacity: 0; transform: scale(1); }
+}
+
+@keyframes crystalGlowPulse {
+    0%   { opacity: 0; transform: scale(0.3); }
+    28%  { opacity: 0.92; transform: scale(1.05); }
+    54%  { opacity: 0.85; transform: scale(1.22); }
+    100% { opacity: 0; transform: scale(1.55); }
+}
+
+@keyframes crystalFrostRing {
+    0%   { opacity: 0; transform: scale(0.2); }
+    24%  { opacity: 0.88; }
+    100% { opacity: 0; transform: scale(3.4); }
+}
+
+@keyframes crystalCoreSequence {
+    0%   { opacity: 0; transform: scale(0.16) rotate(-20deg); filter: drop-shadow(0 0 12px rgba(101, 216, 232, 0.5)); }
+    28%  { opacity: 1; transform: scale(1.08) rotate(0deg); filter: drop-shadow(0 0 28px rgba(185, 243, 255, 0.95)); }
+    52%  { opacity: 1; transform: scale(1.02) rotate(12deg); filter: drop-shadow(0 0 36px rgba(101, 216, 232, 0.95)); }
+    100% { opacity: 0; transform: scale(1.48) rotate(36deg); filter: drop-shadow(0 0 42px rgba(255, 255, 255, 0.35)) blur(4px); }
+}
+
+@keyframes crystalParticleBurst {
+    0% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(0.4) rotate(0deg);
+    }
+    18% {
+        opacity: 1;
+    }
+    72% {
+        opacity: 0.92;
+    }
+    100% {
+        opacity: 0;
+        transform:
+            translate(calc(-50% + var(--tx, 0px)), calc(-50% + var(--ty, 0px)))
+            scale(0.15)
+            rotate(var(--rot, 180deg));
+    }
+}
+
+/* Reduced motion: instant clean switch */
+@media (prefers-reduced-motion: reduce) {
+    .crystal-transition,
+    .crystal-transition.is-active {
+        display: none !important;
+    }
+}

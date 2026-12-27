@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#102d49">
+    <meta name="pinky-ws-url" content="">
+
+    <title>Pinky Hit | Hand Cricket AI</title>
+
+    <link rel="icon" type="image/x-icon" href="assets/icons/favicon.ico">
+    <link rel="icon" type="image/png" sizes="16x16" href="assets/icons/favicon-16.png">
+    <link rel="icon" type="image/png" sizes="32x32" href="assets/icons/favicon-32.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="assets/icons/apple-touch-icon.png">
+
+    <link rel="stylesheet" href="css/style.css?v=2.7">
+    <link rel="stylesheet" href="css/game.css?v=3.2">
+    <link rel="stylesheet" href="css/animations.css?v=2.2">
+    <link rel="stylesheet" href="css/transitions.css?v=2.6">
+    <link rel="stylesheet" href="css/announcements.css">
+</head>
+
+<body>
+
+<main id="app">
+
+    <button
+        type="button"
+        id="topMuteBtn"
+        class="top-mute-btn"
+        aria-label="Mute audio"
+        aria-pressed="false"
+        title="Mute audio"
+    >
+        <img id="topMuteIcon" src="assets/icons/sound_on.png" alt="" aria-hidden="true">
+    </button>
+
+    <!-- HOME SCREEN -->
+    <section class="screen home-screen active" id="homeScreen">
+
+        <div class="home-snowfall" id="homeSnowfall" aria-hidden="true"></div>
+        <div class="snow-layer snow-far" aria-hidden="true"></div>
+        <div class="snow-layer snow-near" aria-hidden="true"></div>
+
+        <header class="home-header">
+
+            <div class="profile-card">
+                <img src="assets/images/game-logo.webp" alt="Pinky Hit logo">
+
+                <div>
+                    <b>Ms. Pinky</b>
+                    <span class="xp-bar"><i></i></span>
+                    <small>🪙 0 &nbsp; 💎 0</small>
+                </div>
+            </div>
+
+            <div class="header-icons">
+                <button class="icon-btn" aria-label="Connection">⌁</button>
+                <button class="icon-btn" aria-label="Notifications">🔔</button>
+            </div>
+
+        </header>
+
+        <div class="home-title" aria-label="Pinky Hit">
+            <div class="title-pinky">PINKY</div>
+            <div class="title-hit"><span>‹</span> HIT <span>›</span></div>
+            <p>THE HAND CRICKET CHALLENGE</p>
+        </div>
+
+        <button
+            type="button"
+            id="homeTitleHitbox"
+            class="home-title-hitbox"
+            aria-label="Pinky Hit title sound"
+            title="Pinky Hit!"
+        >
+            <img src="assets/images/pinky_hit_title.png?v=2.6" alt="Pinky Hit">
+        </button>
+
+        <nav class="home-menu" aria-label="Main navigation">
+
+            <button type="button" class="pixel-nav-btn team" data-go="teamScreen">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">
+                    <rect x="9" y="5" width="6" height="5" fill="#f4fbff" stroke="#0b233a" stroke-width="1.5"/>
+                    <rect x="7" y="11" width="10" height="7" rx="1" fill="#c9eeff" stroke="#0b233a" stroke-width="1.5"/>
+                    <rect x="2" y="8" width="5" height="4" fill="#d9f5ff" stroke="#0b233a" stroke-width="1.4"/>
+                    <rect x="1" y="13" width="6" height="5" rx="1" fill="#9fd6ef" stroke="#0b233a" stroke-width="1.4"/>
+                    <rect x="17" y="8" width="5" height="4" fill="#d9f5ff" stroke="#0b233a" stroke-width="1.4"/>
+                    <rect x="17" y="13" width="6" height="5" rx="1" fill="#9fd6ef" stroke="#0b233a" stroke-width="1.4"/>
+                    <rect x="9" y="12" width="4" height="2" fill="#f4fbff"/>
+                </svg>
+                <span class="btn-label">TEAM</span>
+            </button>
+
+            <button type="button" class="pixel-nav-btn scoreboard" data-go="scoreboardScreen">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">
+                    <path d="M4 5h3v5H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1zm13 0h3a1 1 0 0 1 1 1v3a1 1 0 0 1-1 1h-3V5z" fill="#f0a828" stroke="#0b233a" stroke-width="1.4"/>
+                    <path d="M6 3h12v7a6 6 0 0 1-12 0V3z" fill="#ffd94a" stroke="#0b233a" stroke-width="1.5"/>
+                    <rect x="8" y="5" width="3" height="5" fill="#fff4a8"/>
+                    <rect x="10" y="15" width="4" height="3" fill="#e59a1c" stroke="#0b233a" stroke-width="1.4"/>
+                    <rect x="7" y="18" width="10" height="3" rx="0.5" fill="#c77a14" stroke="#0b233a" stroke-width="1.5"/>
+                </svg>
+                <span class="btn-label">SCOREBOARD</span>
+            </button>
+
+            <button type="button" class="pixel-nav-btn play" data-go="setupScreen">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">
+                    <path d="M6 4l14 8-14 8V4z" fill="#fffef2" stroke="#8a3808" stroke-width="2" stroke-linejoin="miter"/>
+                    <path d="M8 7l8.5 5H8V7z" fill="#ffffff"/>
+                    <path d="M8 12h8.5L8 17v-5z" fill="#ffe794"/>
+                </svg>
+                <span class="btn-label">PLAY</span>
+            </button>
+
+            <button type="button" class="pixel-nav-btn settings" data-go="settingsScreen">
+                <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">
+                    <path d="M10 2h4v3h2l2-2 3 3-2 2v2h3v4h-3v2l2 2-3 3-2-2h-2v3h-4v-3H8l-2 2-3-3 2-2v-2H2v-4h3V8L3 6l3-3 2 2h2V2z" fill="#d9f4ff" stroke="#0b233a" stroke-width="1.5" stroke-linejoin="miter"/>
+                    <rect x="9" y="9" width="6" height="6" rx="1" fill="#174568" stroke="#0b233a" stroke-width="1.4"/>
+                    <rect x="10" y="4" width="3" height="2" fill="#ffffff"/>
+                </svg>
+                <span class="btn-label">SETTINGS</span>
+            </button>
+
+        </nav>
+
+    </section>
+
+
+    <!-- MATCH SETUP SCREEN -->
+    <section class="screen menu-screen" id="setupScreen">
+
+        <div class="panel setup-panel">
+
+            <p class="kicker">READY FOR THE CHALLENGE?</p>
+            <h1>Match Setup</h1>
+
+            <div class="setup-grid">
+
+                <label>
+                    AI Difficulty
+                    <select id="difficulty">
+                        <option value="easy">Easy</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="hard">Hard</option>
+                    </select>
+                </label>
+
+                <label>
+                    Overs
+                    <select id="totalOvers">
+                        <option>2</option>
+                        <option selected>5</option>
+                        <option>10</option>
+                        <option>20</option>
+                    </select>
+                </label>
+
+                <label>
+                    Wickets
+                    <select id="maxWickets">
+                        <option value="1">1 Wicket</option>
+                        <option value="2">2 Wickets</option>
+                        <option value="3">3 Wickets</option>
+                        <option value="4">4 Wickets</option>
+                        <option value="5">5 Wickets</option>
+                        <option value="6">6 Wickets</option>
+                        <option value="7">7 Wickets</option>
+                        <option value="8">8 Wickets</option>
+                        <option value="9">9 Wickets</option>
+                        <option value="10" selected>10 Wickets</option>
+                    </select>
+                </label>
+
+                <label>
+                    Choose Toss
+                    <select id="tossChoice">
+                        <option value="odd">Odd</option>
+                        <option value="even" selected>Even</option>
+                    </select>
+                </label>
+
+                <label>
+                    If you win the toss
+                    <select id="decision">
+                        <option value="bat">Bat first</option>
+                        <option value="bowl">Bowl first</option>
+                    </select>
+                </label>
+
+            </div>
+
+            <p class="help-text">
+                Show one hand gesture and hold it steady until it is recognised.
+                Remove your hand between deliveries.
+            </p>
+
+            <div class="button-row">
+                <button class="pixel-btn blue" data-go="homeScreen">← BACK</button>
+                <button class="pixel-btn gold" id="startMatchBtn">START MATCH ▶</button>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- LIVE MATCH SCREEN -->
+    <section class="screen match-screen" id="matchScreen" aria-label="Live match screen">
+
+        <div class="snow-layer snow-far" aria-hidden="true"></div>
+        <div class="snow-layer snow-near" aria-hidden="true"></div>
+
+        <div class="match-scroll">
+        <div class="match-shell">
+
+            <!-- SECTION A: SCORE HEADER -->
+            <header class="match-header">
+
+                <div class="team-score team-batting">
+                    <span class="character" id="battingTeamIcon" aria-hidden="true">🐧</span>
+                    <div class="team-score-text">
+                        <b id="battingTeam">HUMAN</b>
+                        <strong id="currentScore">0 / 0</strong>
+                        <small id="currentOvers">0.0 OVERS</small>
+                    </div>
+                </div>
+
+                <div class="match-meta">
+                    <span class="meta-pill">OVERS <b id="oversLimit">5</b></span>
+                    <span class="meta-pill">TARGET <b id="targetScore">—</b></span>
+                </div>
+
+                <div class="team-score team-bowling right">
+                    <div class="team-score-text">
+                        <b id="bowlingTeam">AI</b>
+                        <strong id="runsNeeded">READY</strong>
+                        <small id="aiDifficulty">MEDIUM AI</small>
+                    </div>
+                    <span class="character" id="bowlingTeamIcon" aria-hidden="true">🐂</span>
+                </div>
+
+            </header>
+
+
+            <!-- SECTION B: LIVE CAMERA PANEL -->
+            <section class="camera-panel" aria-label="Live hand camera">
+
+                <div class="camera-panel-heading">
+                    <span class="camera-title">LIVE CAMERA</span>
+                    <span id="cameraFeedStatus">WAITING FOR CAMERA</span>
+                </div>
+
+                <div class="camera-viewport" id="cameraViewport">
+
+                    <video id="liveCameraVideo" autoplay playsinline muted></video>
+                    <canvas id="cameraOverlayCanvas" aria-hidden="true"></canvas>
+                    <img id="liveCameraImage" alt="Live webcam feed">
+
+                    <div class="camera-placeholder" id="cameraPlaceholder">
+                        <span class="camera-placeholder-icon" aria-hidden="true">📷</span>
+                        <span>Allow camera access to play</span>
+                        <small>Webcam starts automatically when you begin a match</small>
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- SECTION C: CRICKET STADIUM -->
+            <section class="match-stage" id="matchStage" aria-label="Cricket stadium stage">
+
+                <div class="stage-banner">
+                    <div class="stage-label" id="stageMessage" aria-live="polite">
+                        GET READY!
+                    </div>
+                </div>
+
+                <div class="stage-arena" id="stageArena">
+
+                    <!-- FIXED ROLE SLOT 1: KEEPER + BATTING-END STUMPS (never shifts on innings change) -->
+                    <div class="role-slot slot-keeper" id="keeperSlot" data-role="keeper">
+                        <div class="batting-wicket">
+                            <div class="stage-keeper" id="wicketKeeperStage">
+                                <span class="stage-role keeper-role">KEEPER</span>
+                                <div class="keeper-frame">
+                                    <img
+                                        id="wicketKeeperCharacter"
+                                        src="assets/characters/Viper/Wicket_Keeper.png"
+                                        alt="Mr. Viper Wicket Keeper"
+                                    >
+                                </div>
+                                <span class="stage-name keeper-name">MR. VIPER</span>
+                            </div>
+                            <div class="stage-stumps" id="stageStumps" aria-hidden="true">
+                                <i></i>
+                                <i></i>
+                                <i></i>
+                                <b></b>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FIXED ROLE SLOT 2: BATTER (holds Ms. Pinky or Mr. Bull dynamically by batting_team) -->
+                    <div class="role-slot slot-batter" id="batterSlot" data-role="batter">
+                        <div class="stage-character pinky-stage is-batter" id="pinkyStage">
+                            <span class="stage-role" id="pinkyRole">BATTER</span>
+                            <div class="character-frame">
+                                <img
+                                    id="pinkyCharacter"
+                                    src="assets/characters/pinky/pinky_idle.png"
+                                    alt="Ms. Pinky"
+                                >
+                            </div>
+                            <span class="stage-name">MS. PINKY</span>
+                        </div>
+                    </div>
+
+                    <!-- CENTER: OPEN ICE PITCH, BALL & SCORING EFFECTS -->
+                    <div class="stage-center">
+
+                        <div class="stage-effect-layer" aria-hidden="true">
+                            <img
+                                class="score-effect"
+                                id="scoreEffect"
+                                alt=""
+                                aria-hidden="true"
+                            >
+                            <span class="dot-ball-badge" id="dotBallBadge">
+                                DOT BALL
+                            </span>
+                        </div>
+
+                        <div class="stage-pitch-zone" aria-hidden="true">
+
+                            <div class="stage-pitch">
+                                <span class="pitch-crease crease-left"></span>
+                                <span class="pitch-crease crease-right"></span>
+                            </div>
+
+                            <img
+                                class="stage-ball"
+                                id="stageBall"
+                                data-ball-state="HIDDEN"
+                                hidden
+                                alt=""
+                            >
+
+                        </div>
+
+                    </div>
+
+                    <!-- FIXED ROLE SLOT 3: BOWLER (holds Mr. Bull or Ms. Pinky dynamically by bowling_team) -->
+                    <div class="role-slot slot-bowler" id="bowlerSlot" data-role="bowler">
+                        <div class="stage-character bull-stage" id="bullStage">
+                            <span class="stage-role" id="bullRole">BOWLER</span>
+                            <div class="character-frame">
+                                <img
+                                    id="bullCharacter"
+                                    src="assets/characters/bull/bull_idle.png"
+                                    alt="Mr. Bull"
+                                >
+                            </div>
+                            <span class="stage-name">MR. BULL</span>
+                        </div>
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- SECTION D: MATCH INFORMATION -->
+            <section class="match-info-row" aria-label="Match information">
+
+                <article class="info-card gesture-info">
+                    <span class="info-icon" aria-hidden="true">✋</span>
+                    <div class="info-content">
+                        <small>YOUR GESTURE</small>
+                        <b id="humanGesture">WAITING</b>
+                        <span id="gestureMessage">Waiting for camera</span>
+                    </div>
+                </article>
+
+                <article class="info-card last-ball">
+                    <div class="info-content">
+                        <small>LAST DELIVERY</small>
+                        <b id="lastDelivery">—</b>
+                        <span id="lastDeliveryDetail">Your match is ready</span>
+                    </div>
+                </article>
+
+                <article class="info-card ai-info">
+                    <div class="info-content">
+                        <small>AI MOVE</small>
+                        <b id="aiGesture">—</b>
+                        <span id="aiStatus">Opponent ready</span>
+                    </div>
+                    <span class="info-icon" aria-hidden="true">🤖</span>
+                </article>
+
+            </section>
+
+
+            <!-- SECTION E: FOOTER -->
+            <footer class="match-footer">
+
+                <button class="pixel-btn blue" id="quitMatchBtn">
+                    ✕ QUIT
+                </button>
+
+                <span class="connection-state" id="connectionState">
+                    <i></i> BACKEND NOT CONNECTED
+                </span>
+
+            </footer>
+
+        </div>
+        </div>
+
+    </section>
+
+
+    <!-- RESULT SCREEN -->
+    <section class="screen result-screen" id="resultScreen">
+
+        <div class="panel result-panel">
+
+            <p class="kicker">THE FINAL WHISTLE</p>
+            <h1>MATCH SUMMARY 🏆</h1>
+
+            <div class="winner-card">
+                <span id="winnerIcon">🐧</span>
+
+                <div>
+                    <b id="winnerName">MATCH COMPLETE</b>
+                    <strong id="winnerText">RESULT</strong>
+                </div>
+            </div>
+
+            <div class="result-table">
+
+                <div>
+                    <span>🏏 SCORE</span>
+                    <b id="resultScore">0 / 0</b>
+                </div>
+
+                <div>
+                    <span>◷ OVERS</span>
+                    <b id="resultOvers">0.0</b>
+                </div>
+
+                <div>
+                    <span>🎯 WICKETS</span>
+                    <b id="resultWickets">0</b>
+                </div>
+
+                <div>
+                    <span>🏆 SIXES</span>
+                    <b id="resultSixes">0</b>
+                </div>
+
+                <div>
+                    <span>✦ FOURS</span>
+                    <b id="resultFours">0</b>
+                </div>
+
+                <div>
+                    <span>❄ EIGHTS</span>
+                    <b id="resultEights">0</b>
+                </div>
+
+                <div>
+                    <span>⚡ TENS</span>
+                    <b id="resultTens">0</b>
+                </div>
+
+                <div>
+                    <span>↗ BEST SHOT</span>
+                    <b id="resultBest">—</b>
+                </div>
+
+            </div>
+
+            <div class="button-row result-actions">
+                <button class="pixel-btn gold" id="playAgainBtn">⟳ PLAY AGAIN</button>
+                <button class="pixel-btn blue" id="resultHomeBtn" data-go="homeScreen">⌂ HOME</button>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- TEAM SCREEN -->
+    <section class="screen menu-screen" id="teamScreen">
+
+        <div class="panel simple-panel">
+
+            <h1>TEAM</h1>
+
+            <p>🐧 Ms. Pinky — PLAYER</p>
+            <p>🐂 Mr. Bull — AI OPPONENT</p>
+
+            <button class="pixel-btn blue" data-go="homeScreen">← HOME</button>
+
+        </div>
+
+    </section>
+
+
+    <!-- SCOREBOARD SCREEN -->
+    <section class="screen menu-screen" id="scoreboardScreen">
+
+        <div class="panel simple-panel scoreboard-panel">
+
+            <p class="kicker">SAVED MATCH HISTORY</p>
+            <h1>SCOREBOARD</h1>
+
+            <div id="savedScoreList" class="saved-score-list" aria-live="polite">
+                No completed matches yet.
+            </div>
+
+            <div class="button-row scoreboard-actions">
+                <button class="pixel-btn blue" data-go="homeScreen">← HOME</button>
+                <button class="pixel-btn danger" id="clearHistoryBtn">✕ CLEAR HISTORY</button>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- SETTINGS SCREEN -->
+    <section class="screen menu-screen" id="settingsScreen">
+
+        <div class="panel simple-panel settings-panel">
+
+            <p class="kicker">PREFERENCES</p>
+            <h1>SETTINGS</h1>
+
+            <p class="settings-status" id="settingsBackendStatus" aria-live="polite">
+
+                <span class="status-dot"></span>
+
+                <span id="settingsBackendText">
+                    Checking Python backend connection...
+                </span>
+
+            </p>
+
+            <section class="audio-settings" aria-label="Audio settings">
+                <div class="audio-settings-header">
+                    <h2 class="audio-settings-title">❄ AUDIO</h2>
+                    <button type="button" class="pixel-btn blue audio-mute-btn" id="audioMuteBtn" aria-pressed="false">
+                        🔊 MUTE ALL
+                    </button>
+                </div>
+
+                <div class="audio-slider-group">
+                    <label class="audio-slider-row" for="audioMasterVolume">
+                        <span class="audio-slider-label">
+                            <span>MASTER VOLUME</span>
+                            <b id="audioMasterValue">80%</b>
+                        </span>
+                        <input type="range" id="audioMasterVolume" class="audio-slider" min="0" max="100" step="1" value="80">
+                    </label>
+
+                    <label class="audio-slider-row" for="audioMusicVolume">
+                        <span class="audio-slider-label">
+                            <span>MUSIC VOLUME</span>
+                            <b id="audioMusicValue">52%</b>
+                        </span>
+                        <input type="range" id="audioMusicVolume" class="audio-slider" min="0" max="100" step="1" value="52">
+                    </label>
+
+                    <label class="audio-slider-row" for="audioSfxVolume">
+                        <span class="audio-slider-label">
+                            <span>SFX VOLUME</span>
+                            <b id="audioSfxValue">85%</b>
+                        </span>
+                        <input type="range" id="audioSfxVolume" class="audio-slider" min="0" max="100" step="1" value="85">
+                    </label>
+                </div>
+
+                <div class="audio-toggle-row">
+                    <label class="audio-toggle" for="audioMusicToggle">
+                        <input type="checkbox" id="audioMusicToggle" checked>
+                        <span class="audio-toggle-track" aria-hidden="true"></span>
+                        <span>MUSIC</span>
+                    </label>
+
+                    <label class="audio-toggle" for="audioSfxToggle">
+                        <input type="checkbox" id="audioSfxToggle" checked>
+                        <span class="audio-toggle-track" aria-hidden="true"></span>
+                        <span>SOUND EFFECTS</span>
+                    </label>
+                </div>
+            </section>
+
+            <p class="settings-note">
+                Camera access is requested by your browser when you start a match.
+                Frames are processed securely over WSS/WS for gesture recognition.
+            </p>
+
+            <button class="pixel-btn blue" data-go="homeScreen">← HOME</button>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+
+<!-- JAVASCRIPT FILES -->
+<script src="js/env.js"></script>
+<script src="js/config.js"></script>
+<script src="js/audio_manager.js?v=2.8"></script>
+<script src="js/websocket.js?v=3.0"></script>
+<script src="js/camera.js?v=3.0"></script>
+<script src="js/scoreboard.js?v=2.9"></script>
+<script src="js/animation_engine.js?v=3.2"></script>
+<script src="js/transition_engine.js"></script>
+<script src="js/announcement_engine.js"></script>
+<script src="js/snowfall.js"></script>
+<script src="js/game.js?v=2.9"></script>
+<script src="js/main.js?v=3.0"></script>
+
+</body>
+</html>

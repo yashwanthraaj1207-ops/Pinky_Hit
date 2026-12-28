@@ -1,7 +1,5 @@
-# Hand Cricket AI (Pinky Hit 2.0) — Python 3.10 Dependencies
-# Note: opencv-contrib-python provides `cv2` (required by mediapipe==0.10.21).
-# Avoid installing opencv-python alongside it to prevent cv2 version conflicts.
-
+# Pinky Hit backend — Vercel FastAPI / ASGI deployment
+# Existing project dependencies (preserved)
 opencv-contrib-python==4.11.0.86
 mediapipe==0.10.21
 numpy==1.26.4
@@ -11,3 +9,7 @@ scikit-learn==1.7.2
 joblib==1.6.0
 websockets==16.1.1
 pytest==9.2.0
+
+# Vercel Python ASGI application
+fastapi>=0.137.0
+uvicorn[standard]>=0.49.0

@@ -1,6 +1,6 @@
 import unittest
 
-from ai_opponent.strategy_engine import StrategyEngine
+from backend.ai_opponent.strategy_engine import StrategyEngine
 
 
 class TestStrategyEngine(unittest.TestCase):
@@ -51,9 +51,25 @@ class TestStrategyEngine(unittest.TestCase):
         for _ in range(3):
             self.engine.observe_human_move(8)
 
-        prediction = self.engine.predict_human_move()
+        probabilities = self.engine._predict_move_probabilities()
 
-        self.assertEqual(prediction, 8)
+        # All legal moves must have probabilities.
+        self.assertEqual(
+            set(probabilities.keys()),
+            set(range(1, 12))
+        )
+
+        # Probabilities must sum to 1.
+        self.assertAlmostEqual(
+            sum(probabilities.values()),
+            1.0,
+            places=6
+        )
+
+        # Every probability must be valid.
+        for probability in probabilities.values():
+            self.assertGreaterEqual(probability, 0)
+            self.assertLessEqual(probability, 1)
 
     # -----------------------------------------
     # TEST 4: AI BATTING

@@ -1,5 +1,5 @@
-from game_logic.innings_manager import InningsManager
-from game_logic.score_manager import ScoreManager
+from backend.game_logic.innings_manager import InningsManager
+from backend.game_logic.score_manager import ScoreManager
 import random
 
 

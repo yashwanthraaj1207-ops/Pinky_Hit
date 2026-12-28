@@ -1,6 +1,6 @@
 import unittest
 
-from communication.game_controller import GameController
+from backend.communication.game_controller import GameController
 
 
 class TestGameController(unittest.TestCase):

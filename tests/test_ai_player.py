@@ -1,6 +1,6 @@
 import unittest
 
-from ai_opponent.ai_player import AIPlayer
+from backend.ai_opponent.ai_player import AIPlayer
 
 
 class TestAIPlayer(unittest.TestCase):

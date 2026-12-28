@@ -1,6 +1,6 @@
 import unittest
 
-from game_logic.match_manager import MatchManager
+from backend.game_logic.match_manager import MatchManager
 
 
 class TestMatchManager(unittest.TestCase):
@@ -102,7 +102,7 @@ class TestMatchManager(unittest.TestCase):
 
         from unittest.mock import patch
 
-        with patch("game_logic.match_manager.random.randint", return_value=3):
+        with patch("backend.game_logic.match_manager.random.randint", return_value=3):
             res_even = self.match.perform_toss(human_move=5, toss_choice="even")
             self.assertEqual(res_even["human_move"], 5)
             self.assertEqual(res_even["ai_move"], 3)
@@ -111,7 +111,7 @@ class TestMatchManager(unittest.TestCase):
             self.assertEqual(res_even["winner"], "Human")
 
         fresh = MatchManager(total_overs=1, max_wickets=2)
-        with patch("game_logic.match_manager.random.randint", return_value=4):
+        with patch("backend.game_logic.match_manager.random.randint", return_value=4):
             res_odd = fresh.perform_toss(human_move=5, toss_choice="even")
             self.assertEqual(res_odd["total"], 9)
             self.assertEqual(res_odd["result"], "odd")

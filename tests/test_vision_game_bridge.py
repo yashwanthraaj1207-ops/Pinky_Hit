@@ -1,7 +1,7 @@
 import pytest
 from unittest.mock import patch
 
-from communication.vision_game_bridge import VisionGameBridge
+from backend.communication.vision_game_bridge import VisionGameBridge
 
 
 # =============================================
@@ -12,11 +12,11 @@ from communication.vision_game_bridge import VisionGameBridge
 def bridge():
 
     with patch(
-        "communication.vision_game_bridge.VisionPipeline"
+        "backend.communication.vision_game_bridge.VisionPipeline"
     ) as mock_vision:
 
         with patch(
-            "communication.vision_game_bridge.GameController"
+            "backend.communication.vision_game_bridge.GameController"
         ) as mock_game:
 
             instance = VisionGameBridge()

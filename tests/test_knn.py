@@ -7,7 +7,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.neighbors import KNeighborsClassifier
 from sklearn.preprocessing import StandardScaler
 
-from ai_engine.machine_learning.gesture_predictor import GesturePredictor
+from backend.ai_engine.machine_learning.gesture_predictor import GesturePredictor
 
 
 class TestKNN(unittest.TestCase):

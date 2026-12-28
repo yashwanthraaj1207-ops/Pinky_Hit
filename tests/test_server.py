@@ -3,7 +3,7 @@ import pytest
 
 from unittest.mock import AsyncMock, MagicMock, patch
 
-from communication.server import GameServer
+from backend.communication.server import GameServer
 
 
 # ==================================================
@@ -163,7 +163,7 @@ def test_start_game(server):
         }
 
         with patch(
-            "communication.server.VisionGameBridge",
+            "backend.communication.server.VisionGameBridge",
             return_value=mock_bridge
         ):
 

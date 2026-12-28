@@ -1,6 +1,6 @@
 import unittest
 
-from game_logic.score_manager import ScoreManager
+from backend.game_logic.score_manager import ScoreManager
 
 
 class TestScoreManager(unittest.TestCase):

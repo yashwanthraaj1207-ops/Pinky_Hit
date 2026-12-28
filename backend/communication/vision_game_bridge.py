@@ -3,8 +3,8 @@
 # Connects Vision Pipeline and Game Controller
 # =============================================
 
-from ai_engine.vision.vision_pipeline import VisionPipeline
-from communication.game_controller import GameController
+from backend.ai_engine.vision.vision_pipeline import VisionPipeline
+from backend.communication.game_controller import GameController
 
 
 class VisionGameBridge:

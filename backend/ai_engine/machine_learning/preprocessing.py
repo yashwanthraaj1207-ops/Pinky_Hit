@@ -201,35 +201,61 @@ class DataPreprocessor:
 
     def remove_outliers(self, X_train, y_train):
 
-        self.calculate_iqr_bounds(X_train)
+        keep_mask = np.ones(len(X_train), dtype=bool)
 
-        outlier_mask = (
-            (X_train < self.lower_bounds) |
-            (X_train > self.upper_bounds)
-        )
+        print("\nGesture-wise IQR Outlier Detection:")
 
-        outlier_counts = np.sum(outlier_mask, axis=1)
+        for label in np.unique(y_train):
 
-        # Remove a sample only if more than five features
-        # are outside their respective IQR ranges.
-        keep_mask = (
-            outlier_counts <= self.max_outlier_features
-        )
+            class_indices = np.where(y_train == label)[0]
 
-        removed = np.sum(~keep_mask)
+            X_class = X_train[class_indices]
+
+            Q1 = np.percentile(X_class, 25, axis=0)
+            Q3 = np.percentile(X_class, 75, axis=0)
+
+            IQR = Q3 - Q1
+
+            lower_bounds = Q1 - 1.5 * IQR
+            upper_bounds = Q3 + 1.5 * IQR
+
+            outlier_mask = (
+                (X_class < lower_bounds) |
+                (X_class > upper_bounds)
+            )
+
+            outlier_counts = np.sum(outlier_mask, axis=1)
+
+            class_keep_mask = (
+                outlier_counts <= self.max_outlier_features
+            )
+
+            # Preserve the original gesture samples
+            # if filtering would leave fewer than 2.
+            if np.sum(class_keep_mask) < 2:
+                class_keep_mask = np.ones(
+                    len(class_indices),
+                    dtype=bool
+                )
+
+            keep_mask[class_indices] = class_keep_mask
+
+            removed = np.sum(~class_keep_mask)
+
+            print(
+                f"Gesture {label}: "
+                f"Original={len(class_indices)}, "
+                f"Removed={removed}, "
+                f"Remaining={np.sum(class_keep_mask)}"
+            )
 
         X_clean = X_train[keep_mask]
-
         y_clean = y_train[keep_mask]
 
-        print(f"IQR outlier samples removed: {removed}")
-
-        for label in range(1, 12):
-
-            if np.sum(y_clean == label) < 2:
-                raise ValueError(
-                    f"Insufficient samples remaining for gesture {label}."
-                )
+        print(
+            f"\nTotal IQR outlier samples removed: "
+            f"{np.sum(~keep_mask)}"
+        )
 
         return X_clean, y_clean
 

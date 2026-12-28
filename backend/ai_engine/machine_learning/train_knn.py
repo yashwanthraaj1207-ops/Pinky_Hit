@@ -5,8 +5,8 @@ from sklearn.neighbors import KNeighborsClassifier
 from sklearn.metrics import accuracy_score
 from sklearn.metrics import classification_report, confusion_matrix
 
-from backend.ai_engine.machine_learning.gesture_predictor import DEFAULT_MODEL_PATH
-from backend.ai_engine.machine_learning.preprocessing import DataPreprocessor
+from ai_engine.machine_learning.gesture_predictor import DEFAULT_MODEL_PATH
+from ai_engine.machine_learning.preprocessing import DataPreprocessor
 
 
 class KNNTrainer:

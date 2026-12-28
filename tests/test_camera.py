@@ -1,7 +1,7 @@
 import unittest
 import numpy as np
 
-from backend.ai_engine.camera.camera_manager import CameraManager
+from ai_engine.camera.camera_manager import CameraManager
 
 
 class TestCamera(unittest.TestCase):

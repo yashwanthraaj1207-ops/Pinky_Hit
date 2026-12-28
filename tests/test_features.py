@@ -1,7 +1,7 @@
 import unittest
 import numpy as np
 
-from backend.ai_engine.vision.feature_extractor import FeatureExtractor
+from ai_engine.vision.feature_extractor import FeatureExtractor
 
 
 class TestFeatureExtractor(unittest.TestCase):

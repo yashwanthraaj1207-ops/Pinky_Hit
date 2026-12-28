@@ -1,14 +1,14 @@
 import cv2
 
-from backend.ai_engine.camera.camera_manager import CameraManager
-from backend.ai_engine.vision.image_processor import ImageProcessor
-from backend.ai_engine.vision.hand_detector import HandDetector
-from backend.ai_engine.vision.landmark_extractor import LandmarkExtractor
-from backend.ai_engine.vision.feature_extractor import FeatureExtractor
-from backend.ai_engine.vision.gesture_stabilizer import GestureStabilizer
-from backend.ai_engine.vision.visualizer import Visualizer
+from ai_engine.camera.camera_manager import CameraManager
+from ai_engine.vision.image_processor import ImageProcessor
+from ai_engine.vision.hand_detector import HandDetector
+from ai_engine.vision.landmark_extractor import LandmarkExtractor
+from ai_engine.vision.feature_extractor import FeatureExtractor
+from ai_engine.vision.gesture_stabilizer import GestureStabilizer
+from ai_engine.vision.visualizer import Visualizer
 
-from backend.ai_engine.machine_learning.gesture_predictor import (
+from ai_engine.machine_learning.gesture_predictor import (
     DEFAULT_IMPUTER_PATH,
     DEFAULT_MODEL_PATH,
     DEFAULT_SCALER_PATH,

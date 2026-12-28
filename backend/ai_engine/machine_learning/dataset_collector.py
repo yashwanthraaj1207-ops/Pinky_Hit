@@ -5,11 +5,11 @@ from pathlib import Path
 import time
 import numpy as np
 
-from backend.ai_engine.camera.camera_manager import CameraManager
-from backend.ai_engine.vision.image_processor import ImageProcessor
-from backend.ai_engine.vision.hand_detector import HandDetector
-from backend.ai_engine.vision.landmark_extractor import LandmarkExtractor
-from backend.ai_engine.vision.feature_extractor import FeatureExtractor
+from ai_engine.camera.camera_manager import CameraManager
+from ai_engine.vision.image_processor import ImageProcessor
+from ai_engine.vision.hand_detector import HandDetector
+from ai_engine.vision.landmark_extractor import LandmarkExtractor
+from ai_engine.vision.feature_extractor import FeatureExtractor
 
 
 _DEFAULT_DATASET_PATH = str(

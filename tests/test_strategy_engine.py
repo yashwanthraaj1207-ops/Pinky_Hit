@@ -1,6 +1,6 @@
 import unittest
 
-from backend.ai_opponent.strategy_engine import StrategyEngine
+from ai_opponent.strategy_engine import StrategyEngine
 
 
 class TestStrategyEngine(unittest.TestCase):

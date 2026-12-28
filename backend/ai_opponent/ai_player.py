@@ -1,5 +1,5 @@
-from backend.ai_opponent.strategy_engine import StrategyEngine
-from backend.ai_opponent.difficulty_manager import DifficultyManager
+from ai_opponent.strategy_engine import StrategyEngine
+from ai_opponent.difficulty_manager import DifficultyManager
 
 
 class AIPlayer:

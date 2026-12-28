@@ -1,6 +1,6 @@
 import unittest
 
-from backend.game_logic.innings_manager import InningsManager
+from game_logic.innings_manager import InningsManager
 
 
 class TestInningsManager(unittest.TestCase):

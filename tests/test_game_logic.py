@@ -1,6 +1,6 @@
 import unittest
 
-from backend.game_logic.game_logic import GameLogic
+from game_logic.game_logic import GameLogic
 
 
 class TestGameLogic(unittest.TestCase):

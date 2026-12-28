@@ -4,7 +4,7 @@ import json
 import pytest
 from unittest.mock import AsyncMock, MagicMock
 
-from backend.communication.websocket_manager import WebSocketManager
+from communication.websocket_manager import WebSocketManager
 
 
 # ==================================================
@@ -327,7 +327,7 @@ def test_start_server(monkeypatch):
         )
 
         monkeypatch.setattr(
-            "backend.communication.websocket_manager.websockets.serve",
+            "communication.websocket_manager.websockets.serve",
             serve_mock
         )
 

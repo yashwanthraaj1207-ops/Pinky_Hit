@@ -12,16 +12,16 @@ import numpy as np
 import pytest
 import websockets
 
-from backend.ai_engine.machine_learning.gesture_predictor import (
+from ai_engine.machine_learning.gesture_predictor import (
     DEFAULT_IMPUTER_PATH,
     DEFAULT_IQR_CONFIG_PATH,
     DEFAULT_MODEL_PATH,
     DEFAULT_SCALER_PATH,
     GesturePredictor
 )
-from backend.ai_engine.vision.vision_pipeline import VisionPipeline
-from backend.communication.server import GameServer, decode_camera_frame, load_server_config
-from backend.communication.vision_game_bridge import VisionGameBridge
+from ai_engine.vision.vision_pipeline import VisionPipeline
+from communication.server import GameServer, decode_camera_frame, load_server_config
+from communication.vision_game_bridge import VisionGameBridge
 
 
 def _make_jpeg_base64(width=64, height=48, color=(40, 120, 200), data_url=False):
@@ -164,7 +164,7 @@ def test_remote_bridge_never_calls_videocapture():
     predictor = GesturePredictor()
     predictor.load_model()
 
-    with patch("backend.ai_engine.camera.camera_manager.cv2.VideoCapture") as mock_cap:
+    with patch("ai_engine.camera.camera_manager.cv2.VideoCapture") as mock_cap:
         bridge = VisionGameBridge(
             difficulty="medium",
             total_overs=2,

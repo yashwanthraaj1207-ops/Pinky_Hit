@@ -1,7 +1,7 @@
 import unittest
 import numpy as np
 
-from backend.ai_engine.vision.hand_detector import HandDetector
+from ai_engine.vision.hand_detector import HandDetector
 
 
 class TestHandDetector(unittest.TestCase):

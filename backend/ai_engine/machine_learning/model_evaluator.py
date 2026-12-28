@@ -8,8 +8,8 @@ from sklearn.metrics import (
     confusion_matrix
 )
 
-from backend.ai_engine.machine_learning.gesture_predictor import DEFAULT_MODEL_PATH
-from backend.ai_engine.machine_learning.preprocessing import DataPreprocessor
+from ai_engine.machine_learning.gesture_predictor import DEFAULT_MODEL_PATH
+from ai_engine.machine_learning.preprocessing import DataPreprocessor
 
 
 class ModelEvaluator:

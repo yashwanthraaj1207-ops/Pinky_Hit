@@ -1,6 +1,6 @@
 import unittest
 
-from backend.ai_opponent.difficulty_manager import DifficultyManager
+from ai_opponent.difficulty_manager import DifficultyManager
 
 
 class TestDifficultyManager(unittest.TestCase):

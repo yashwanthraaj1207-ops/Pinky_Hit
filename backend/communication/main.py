@@ -5,8 +5,7 @@
 
 import asyncio
 
-from backend.communication.server import load_server_config, main as start_server
-
+from .server import load_server_config, main as start_server
 
 # =============================================
 # APPLICATION ENTRY POINT

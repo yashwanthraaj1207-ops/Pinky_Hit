@@ -16,9 +16,9 @@ import numpy as np
 from websockets.datastructures import Headers
 from websockets.http11 import Response
 
-from backend.ai_engine.machine_learning.gesture_predictor import GesturePredictor
-from backend.communication.vision_game_bridge import VisionGameBridge
-from backend.communication.websocket_manager import WebSocketManager
+from ai_engine.machine_learning.gesture_predictor import GesturePredictor
+from communication.vision_game_bridge import VisionGameBridge
+from communication.websocket_manager import WebSocketManager
 
 
 _DATA_URL_RE = re.compile(

@@ -16,6 +16,7 @@ class DifficultyManager:
             "sequence_analysis": True,
             "risk_tolerance": 1.0,
             "randomness": 1.0,
+            
         },
         "medium": {
             "strategy": "pattern_based",

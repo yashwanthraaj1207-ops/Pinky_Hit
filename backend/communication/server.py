@@ -13,8 +13,42 @@ from urllib.parse import urlsplit
 
 import cv2
 import numpy as np
+from websockets.asyncio.server import ServerConnection
 from websockets.datastructures import Headers
 from websockets.http11 import Response
+
+
+class HeadSupportingServerConnection(ServerConnection):
+    """Allow HTTP HEAD health/port probes (e.g. Render) on the websockets server."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._head_checked = False
+        self._is_head_request = False
+        self._head_prefix_buf = bytearray()
+
+    def data_received(self, data):
+        if not self._head_checked:
+            self._head_prefix_buf.extend(data)
+            if len(self._head_prefix_buf) < 5:
+                if b"HEAD ".startswith(bytes(self._head_prefix_buf)):
+                    return
+                self._head_checked = True
+                buffered = bytes(self._head_prefix_buf)
+                self._head_prefix_buf.clear()
+                super().data_received(buffered)
+                return
+
+            self._head_checked = True
+            buffered = bytes(self._head_prefix_buf)
+            self._head_prefix_buf.clear()
+            if buffered.startswith(b"HEAD "):
+                self._is_head_request = True
+                buffered = b"GET " + buffered[5:]
+            super().data_received(buffered)
+            return
+
+        super().data_received(data)
 
 from ai_engine.machine_learning.gesture_predictor import GesturePredictor
 from communication.vision_game_bridge import VisionGameBridge
@@ -320,16 +354,19 @@ class GameServer:
         path = urlsplit(request.path).path or "/"
         origin = request.headers.get("Origin")
 
-        # Handle non-WebSocket HTTP GET requests (websockets only accepts HTTP GET).
-        if not self._is_websocket_upgrade(request):
+        # Handle non-WebSocket HTTP GET/HEAD requests (e.g. Render port & health probes).
+        is_head = bool(getattr(connection, "_is_head_request", False))
+        if is_head or not self._is_websocket_upgrade(request):
             if path in ("/health", "/healthz", "/"):
                 return self._http_response(
-                    200, "OK", self.get_health_payload(), origin=origin
+                    200, "OK", self.get_health_payload(),
+                    origin=origin, include_body=not is_head
                 )
 
             # Never expose models, datasets, or internal files over HTTP.
             return self._http_response(
-                404, "Not Found", {"error": "Not found."}, origin=origin
+                404, "Not Found", {"error": "Not found."},
+                origin=origin, include_body=not is_head
             )
 
         # WebSocket upgrade requests: only allow "/" and "/ws".
@@ -446,6 +483,7 @@ class GameServer:
                 on_message=self.handle_message,
                 on_disconnect=self.handle_disconnect,
                 process_request=self.process_request,
+                create_connection=HeadSupportingServerConnection,
                 max_size=2 * 1024 * 1024,
                 ping_interval=20,
                 ping_timeout=20

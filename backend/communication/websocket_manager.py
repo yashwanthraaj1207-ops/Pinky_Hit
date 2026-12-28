@@ -157,6 +157,7 @@ class WebSocketManager:
         on_message=None,
         on_disconnect=None,
         process_request=None,
+        create_connection=None,
         max_size=2 * 1024 * 1024,
         ping_interval=20,
         ping_timeout=20
@@ -172,6 +173,8 @@ class WebSocketManager:
         }
         if process_request is not None:
             serve_kwargs["process_request"] = process_request
+        if create_connection is not None:
+            serve_kwargs["create_connection"] = create_connection
 
         self.server = await websockets.serve(
             self.handle_client,

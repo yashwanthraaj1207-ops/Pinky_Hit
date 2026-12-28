@@ -20,7 +20,12 @@ from ai_engine.machine_learning.gesture_predictor import (
     GesturePredictor
 )
 from ai_engine.vision.vision_pipeline import VisionPipeline
-from communication.server import GameServer, decode_camera_frame, load_server_config
+from communication.server import (
+    GameServer,
+    HeadSupportingServerConnection,
+    decode_camera_frame,
+    load_server_config
+)
 from communication.vision_game_bridge import VisionGameBridge
 
 
@@ -54,6 +59,7 @@ async def _start_ephemeral_server(**kwargs):
         server.host,
         server.port,
         process_request=server.process_request,
+        create_connection=HeadSupportingServerConnection,
         max_size=2 * 1024 * 1024
     )
     server.websocket_manager.on_message = server.handle_message
@@ -248,6 +254,17 @@ def test_health_endpoint_cors_and_no_file_exposure():
             # Root path health check works too.
             root_status, _, _ = await asyncio.to_thread(_http_request, port, "GET", "/")
             assert root_status == 200
+
+            # HTTP HEAD probes (used by Render port detection) return empty 200/404 cleanly.
+            for head_path in ("/", "/health", "/healthz"):
+                h_status, _, h_body = await asyncio.to_thread(_http_request, port, "HEAD", head_path)
+                assert h_status == 200, f"Expected 200 for HEAD {head_path}, got {h_status}"
+                assert h_body == b""
+            h_nf_status, _, h_nf_body = await asyncio.to_thread(
+                _http_request, port, "HEAD", "/ai_engine/models/knn_model.pkl"
+            )
+            assert h_nf_status == 404
+            assert h_nf_body == b""
 
             # Models & datasets must NEVER be served over HTTP.
             for forbidden_path in (

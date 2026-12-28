@@ -4,7 +4,7 @@ import numpy as np
 class FeatureExtractor:
 
     def __init__(self):
-        self.feature_count = 63
+        self.feature_count = 68
 
     def extract_features(self, landmarks):
 

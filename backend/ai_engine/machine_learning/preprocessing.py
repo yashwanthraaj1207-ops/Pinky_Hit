@@ -23,7 +23,6 @@ class DataPreprocessor:
         scaler_path=str(_MODELS_DIR / "scaler.pkl"),
         imputer_path=str(_MODELS_DIR / "imputer.pkl"),
         iqr_config_path=str(_MODELS_DIR / "iqr_config.pkl"),
-        max_outlier_features=5
     ):
 
         self.dataset_path = str(dataset_path)
@@ -31,8 +30,6 @@ class DataPreprocessor:
         self.scaler_path = str(scaler_path)
         self.imputer_path = str(imputer_path)
         self.iqr_config_path = str(iqr_config_path)
-
-        self.max_outlier_features = max_outlier_features
 
         self.imputer = SimpleImputer(strategy="median")
         self.scaler = StandardScaler()
@@ -183,81 +180,7 @@ class DataPreprocessor:
 
         return X_train_imputed, X_test_imputed
 
-    # -----------------------------------------
-    # 6. IQR OUTLIER DETECTION
-    # -----------------------------------------
-
-    def calculate_iqr_bounds(self, X_train):
-
-        Q1 = np.percentile(X_train, 25, axis=0)
-
-        Q3 = np.percentile(X_train, 75, axis=0)
-
-        IQR = Q3 - Q1
-
-        self.lower_bounds = Q1 - 1.5 * IQR
-
-        self.upper_bounds = Q3 + 1.5 * IQR
-
-    def remove_outliers(self, X_train, y_train):
-
-        keep_mask = np.ones(len(X_train), dtype=bool)
-
-        print("\nGesture-wise IQR Outlier Detection:")
-
-        for label in np.unique(y_train):
-
-            class_indices = np.where(y_train == label)[0]
-
-            X_class = X_train[class_indices]
-
-            Q1 = np.percentile(X_class, 25, axis=0)
-            Q3 = np.percentile(X_class, 75, axis=0)
-
-            IQR = Q3 - Q1
-
-            lower_bounds = Q1 - 1.5 * IQR
-            upper_bounds = Q3 + 1.5 * IQR
-
-            outlier_mask = (
-                (X_class < lower_bounds) |
-                (X_class > upper_bounds)
-            )
-
-            outlier_counts = np.sum(outlier_mask, axis=1)
-
-            class_keep_mask = (
-                outlier_counts <= self.max_outlier_features
-            )
-
-            # Preserve the original gesture samples
-            # if filtering would leave fewer than 2.
-            if np.sum(class_keep_mask) < 2:
-                class_keep_mask = np.ones(
-                    len(class_indices),
-                    dtype=bool
-                )
-
-            keep_mask[class_indices] = class_keep_mask
-
-            removed = np.sum(~class_keep_mask)
-
-            print(
-                f"Gesture {label}: "
-                f"Original={len(class_indices)}, "
-                f"Removed={removed}, "
-                f"Remaining={np.sum(class_keep_mask)}"
-            )
-
-        X_clean = X_train[keep_mask]
-        y_clean = y_train[keep_mask]
-
-        print(
-            f"\nTotal IQR outlier samples removed: "
-            f"{np.sum(~keep_mask)}"
-        )
-
-        return X_clean, y_clean
+    
 
     # -----------------------------------------
     # 7. STANDARD SCALING
@@ -292,14 +215,6 @@ class DataPreprocessor:
             self.scaler_path
         )
 
-        joblib.dump(
-            {
-                "lower_bounds": self.lower_bounds,
-                "upper_bounds": self.upper_bounds,
-                "max_outlier_features": self.max_outlier_features
-            },
-            self.iqr_config_path
-        )
 
         print("Imputer saved successfully.")
         print("Scaler saved successfully.")
@@ -335,10 +250,6 @@ class DataPreprocessor:
             X_test
         )
 
-        X_train, y_train = self.remove_outliers(
-            X_train,
-            y_train
-        )
 
         X_train, X_test = self.scale_features(
             X_train,

@@ -1,11 +1,3 @@
-// ============================================
-// PINKY HIT - CAMERA MANAGER
-// Primary mode (public deployment): Browser webcam via getUserMedia().
-//   Captures mirrored JPEG frames and streams them over WebSocket
-//   to the Python backend's existing MediaPipe + KNN pipeline.
-// Fallback mode (local CAMERA_MODE=local): Renders backend `camera_frame` JPEG stream.
-// ============================================
-
 window.PinkyCamera = (() => {
     const HAND_CONNECTIONS = [
         [0, 1], [1, 2], [2, 3], [3, 4],
@@ -39,11 +31,15 @@ window.PinkyCamera = (() => {
     let frameSentAt = 0;
     let lastFrameAt = 0;
     let wasLive = false;
+    let cameraDiagnosticsLogged = false;
+    let lastSentLayout = null;
+
+    const TARGET_ASPECT = 16 / 9;
 
     const getConfig = () => window.PinkyConfig || {
         CAMERA_FPS: 8,
-        JPEG_QUALITY: 0.7,
-        MAX_FRAME_WIDTH: 480
+        JPEG_QUALITY: 0.85,
+        MAX_FRAME_WIDTH: 640
     };
 
     function playAudio(key) {
@@ -76,9 +72,11 @@ window.PinkyCamera = (() => {
         if (!srcW || !srcH || !boxW || !boxH) {
             return { x: 0, y: 0, w: boxW, h: boxH };
         }
+
         const scale = Math.min(boxW / srcW, boxH / srcH);
         const w = srcW * scale;
         const h = srcH * scale;
+
         return {
             x: (boxW - w) / 2,
             y: (boxH - h) / 2,
@@ -89,6 +87,7 @@ window.PinkyCamera = (() => {
 
     function drawLandmarks(landmarks) {
         if (!overlayCanvas || !overlayCtx || !viewportElement) return;
+
         const rect = viewportElement.getBoundingClientRect();
         const width = Math.max(1, Math.round(rect.width));
         const height = Math.max(1, Math.round(rect.height));
@@ -104,9 +103,28 @@ window.PinkyCamera = (() => {
             return;
         }
 
-        const srcW = videoElement && videoElement.videoWidth ? videoElement.videoWidth : width;
-        const srcH = videoElement && videoElement.videoHeight ? videoElement.videoHeight : height;
+        const srcW = videoElement && videoElement.videoWidth
+            ? videoElement.videoWidth
+            : width;
+
+        const srcH = videoElement && videoElement.videoHeight
+            ? videoElement.videoHeight
+            : height;
+
         const box = computeContainedRect(srcW, srcH, width, height);
+
+        const mapPoint = (point) => {
+            const u = lastSentLayout
+                ? (point[0] * lastSentLayout.targetW - lastSentLayout.offsetX) / lastSentLayout.drawW
+                : point[0];
+            const v = lastSentLayout
+                ? (point[1] * lastSentLayout.targetH - lastSentLayout.offsetY) / lastSentLayout.drawH
+                : point[1];
+            return [
+                box.x + u * box.w,
+                box.y + v * box.h
+            ];
+        };
 
         overlayCtx.save();
         overlayCtx.lineWidth = 2.5;
@@ -117,50 +135,75 @@ window.PinkyCamera = (() => {
         for (const [startIdx, endIdx] of HAND_CONNECTIONS) {
             const p1 = landmarks[startIdx];
             const p2 = landmarks[endIdx];
+
             if (!p1 || !p2) continue;
+
+            const [x1, y1] = mapPoint(p1);
+            const [x2, y2] = mapPoint(p2);
+
             overlayCtx.beginPath();
-            overlayCtx.moveTo(box.x + p1[0] * box.w, box.y + p1[1] * box.h);
-            overlayCtx.lineTo(box.x + p2[0] * box.w, box.y + p2[1] * box.h);
+            overlayCtx.moveTo(x1, y1);
+            overlayCtx.lineTo(x2, y2);
             overlayCtx.stroke();
         }
 
         overlayCtx.fillStyle = "#ffe07d";
         overlayCtx.shadowBlur = 4;
+
         for (const point of landmarks) {
             if (!point) continue;
+
+            const [x, y] = mapPoint(point);
+
             overlayCtx.beginPath();
-            overlayCtx.arc(box.x + point[0] * box.w, box.y + point[1] * box.h, 3.2, 0, Math.PI * 2);
+            overlayCtx.arc(
+                x,
+                y,
+                3.2,
+                0,
+                Math.PI * 2
+            );
             overlayCtx.fill();
         }
+
         overlayCtx.restore();
     }
 
     function mapCameraError(error) {
         const name = error && error.name ? error.name : "";
-        if (!window.isSecureContext && window.location.hostname !== "localhost" && window.location.hostname !== "127.0.0.1") {
+
+        if (
+            !window.isSecureContext &&
+            window.location.hostname !== "localhost" &&
+            window.location.hostname !== "127.0.0.1"
+        ) {
             return {
                 label: "HTTPS REQUIRED",
                 message: "Webcam access requires HTTPS (Vercel production) or localhost."
             };
         }
+
         if (name === "NotAllowedError" || name === "PermissionDeniedError") {
             return {
                 label: "PERMISSION DENIED",
                 message: "Camera permission denied. Allow webcam access in your browser settings and try again."
             };
         }
+
         if (name === "NotFoundError" || name === "DevicesNotFoundError") {
             return {
                 label: "NO CAMERA FOUND",
                 message: "No webcam detected. Connect a camera and try again."
             };
         }
+
         if (name === "NotReadableError" || name === "TrackStartError") {
             return {
                 label: "CAMERA IN USE",
                 message: "Camera is already in use by another app or tab."
             };
         }
+
         return {
             label: "CAMERA ERROR",
             message: "Unable to access your webcam. Please check browser permissions."
@@ -172,12 +215,14 @@ window.PinkyCamera = (() => {
             window.clearInterval(captureTimer);
             captureTimer = null;
         }
+
         frameInFlight = false;
         frameSentAt = 0;
     }
 
     function releaseMediaStream() {
         stopCaptureLoop();
+
         if (mediaStream) {
             mediaStream.getTracks().forEach(track => {
                 try {
@@ -186,21 +231,46 @@ window.PinkyCamera = (() => {
                     // Ignore track teardown errors.
                 }
             });
+
             mediaStream = null;
         }
+
         if (videoElement) {
             try {
                 videoElement.pause();
             } catch {
                 // Ignore.
             }
+
             videoElement.srcObject = null;
         }
+
         if (viewportElement) {
             viewportElement.classList.remove("has-video");
         }
+
         browserCameraActive = false;
+        lastSentLayout = null;
         clearOverlay();
+    }
+
+    function computeCaptureLayout(srcW, srcH, maxWidth) {
+        // Fit source frame inside an exact 16:9 canvas (preserving square pixels via
+        // letterboxing/pillarboxing when a webcam ignores the 16:9 getUserMedia hint)
+        // so MediaPipe's normalized (x, y, z) coordinates match CameraManager (1280x720).
+        const naturalTargetW = srcW >= srcH * TARGET_ASPECT
+            ? srcW
+            : Math.round(srcH * TARGET_ASPECT);
+        const targetW = Math.max(16, Math.min(maxWidth, naturalTargetW));
+        const targetH = Math.max(16, Math.round(targetW / TARGET_ASPECT));
+
+        const scale = Math.min(targetW / srcW, targetH / srcH);
+        const drawW = Math.max(1, Math.round(srcW * scale));
+        const drawH = Math.max(1, Math.round(srcH * scale));
+        const offsetX = Math.round((targetW - drawW) / 2);
+        const offsetY = Math.round((targetH - drawH) / 2);
+
+        return { targetW, targetH, drawW, drawH, offsetX, offsetY };
     }
 
     function captureAndSendFrame() {
@@ -208,46 +278,87 @@ window.PinkyCamera = (() => {
         if (!videoElement || videoElement.readyState < 2 || !videoElement.videoWidth) return;
         if (!window.GameSocket || !window.GameSocket.connected) return;
 
-        // Avoid building a backlog when backend latency spikes; recover after 1.5s if ack dropped.
+        // Avoid building a backlog when backend latency spikes.
+        // Recover after 1.5 seconds if an acknowledgement is dropped.
         const now = Date.now();
+
         if (frameInFlight && (now - frameSentAt < 1500)) {
             return;
         }
 
         const cfg = getConfig();
-        const maxWidth = cfg.MAX_FRAME_WIDTH || 480;
+        const maxWidth = cfg.MAX_FRAME_WIDTH || 640;
+
         const srcW = videoElement.videoWidth;
         const srcH = videoElement.videoHeight;
-        const targetW = Math.min(maxWidth, srcW);
-        const targetH = Math.max(16, Math.round(srcH * (targetW / srcW)));
+
+        const layout = computeCaptureLayout(srcW, srcH, maxWidth);
+        const { targetW, targetH, drawW, drawH, offsetX, offsetY } = layout;
+
+        if (!cameraDiagnosticsLogged) {
+            console.info("[PinkyCamera] Frame sent to backend:", {
+                sourceWidth: srcW,
+                sourceHeight: srcH,
+                sentWidth: targetW,
+                sentHeight: targetH,
+                drawWidth: drawW,
+                drawHeight: drawH,
+                letterboxed: offsetX > 0 || offsetY > 0,
+                maxFrameWidth: maxWidth,
+                jpegQuality: cfg.JPEG_QUALITY || 0.85,
+                mirrored: true
+            });
+
+            cameraDiagnosticsLogged = true;
+        }
 
         if (!captureCanvas) {
             captureCanvas = document.createElement("canvas");
             captureCtx = captureCanvas.getContext("2d");
         }
+
         if (!captureCtx) return;
 
-        if (captureCanvas.width !== targetW || captureCanvas.height !== targetH) {
+        if (
+            captureCanvas.width !== targetW ||
+            captureCanvas.height !== targetH
+        ) {
             captureCanvas.width = targetW;
             captureCanvas.height = targetH;
         }
 
-        // Mirror horizontally so frames match CameraManager's cv2.flip(frame, 1) training format.
+        captureCtx.fillStyle = "#000000";
+        captureCtx.fillRect(0, 0, targetW, targetH);
+
+        // Mirror horizontally to match CameraManager's cv2.flip(frame, 1).
         captureCtx.save();
         captureCtx.translate(targetW, 0);
         captureCtx.scale(-1, 1);
-        captureCtx.drawImage(videoElement, 0, 0, targetW, targetH);
+        captureCtx.drawImage(
+            videoElement,
+            offsetX,
+            offsetY,
+            drawW,
+            drawH
+        );
         captureCtx.restore();
 
         let dataUrl;
+
         try {
-            dataUrl = captureCanvas.toDataURL("image/jpeg", cfg.JPEG_QUALITY || 0.7);
+            dataUrl = captureCanvas.toDataURL(
+                "image/jpeg",
+                cfg.JPEG_QUALITY || 0.85
+            );
         } catch {
             return;
         }
 
         const commaIdx = dataUrl.indexOf(",");
-        const base64 = commaIdx >= 0 ? dataUrl.slice(commaIdx + 1) : dataUrl;
+        const base64 = commaIdx >= 0
+            ? dataUrl.slice(commaIdx + 1)
+            : dataUrl;
+
         if (!base64) return;
 
         const sent = window.GameSocket.sendFrame({
@@ -257,6 +368,7 @@ window.PinkyCamera = (() => {
         });
 
         if (sent) {
+            lastSentLayout = layout;
             frameInFlight = true;
             frameSentAt = now;
         }
@@ -264,10 +376,19 @@ window.PinkyCamera = (() => {
 
     function startCaptureLoop() {
         stopCaptureLoop();
+
         const cfg = getConfig();
-        const fps = Math.max(2, Math.min(12, cfg.CAMERA_FPS || 8));
+        const fps = Math.max(
+            2,
+            Math.min(12, cfg.CAMERA_FPS || 8)
+        );
+
         const intervalMs = Math.round(1000 / fps);
-        captureTimer = window.setInterval(captureAndSendFrame, intervalMs);
+
+        captureTimer = window.setInterval(
+            captureAndSendFrame,
+            intervalMs
+        );
     }
 
     async function startCamera() {
@@ -278,9 +399,11 @@ window.PinkyCamera = (() => {
             typeof navigator.mediaDevices.getUserMedia !== "function"
         ) {
             const info = mapCameraError(null);
+
             setStatus(info.label, false);
             setPlaceholder(info.label, info.message);
             playAudio("camera_error");
+
             throw new Error(info.message);
         }
 
@@ -292,27 +415,47 @@ window.PinkyCamera = (() => {
         }
 
         setStatus("REQUESTING CAMERA", false);
-        setPlaceholder("Allow camera access", "Click Allow in your browser prompt to start playing");
+
+        setPlaceholder(
+            "Allow camera access",
+            "Click Allow in your browser prompt to start playing"
+        );
 
         try {
             const stream = await navigator.mediaDevices.getUserMedia({
                 video: {
                     facingMode: "user",
-                    width: { ideal: 640 },
-                    height: { ideal: 480 }
+                    width: { ideal: 1280 },
+                    height: { ideal: 720 },
+                    aspectRatio: { ideal: 16 / 9 }
                 },
                 audio: false
             });
 
             mediaStream = stream;
+
             if (videoElement) {
                 videoElement.srcObject = stream;
                 await videoElement.play().catch(() => {});
             }
 
+            // Diagnostic only: record the actual camera settings used by the browser.
+            const videoTrack = stream.getVideoTracks()[0];
+
+            console.info("[PinkyCamera] Actual camera track settings:", {
+                ...(videoTrack && videoTrack.getSettings
+                    ? videoTrack.getSettings()
+                    : {}),
+                videoWidth: videoElement ? videoElement.videoWidth : null,
+                videoHeight: videoElement ? videoElement.videoHeight : null
+            });
+
+            cameraDiagnosticsLogged = false;
+
             if (imageElement) {
                 imageElement.removeAttribute("src");
             }
+
             if (viewportElement) {
                 viewportElement.classList.remove("has-frame");
                 viewportElement.classList.add("has-video");
@@ -321,22 +464,30 @@ window.PinkyCamera = (() => {
             browserCameraActive = true;
             streamActive = true;
             lastFrameAt = Date.now();
+
             setStatus("LIVE CAMERA", true);
             playAudio("camera_ready");
+
             wasLive = true;
 
             if (gestureMessageElement) {
-                gestureMessageElement.textContent = "Show hand gesture (1–10 for toss)";
+                gestureMessageElement.textContent =
+                    "Show hand gesture (1–10 for toss)";
             }
 
             startCaptureLoop();
+
             return true;
+
         } catch (error) {
             releaseMediaStream();
+
             const info = mapCameraError(error);
+
             setStatus(info.label, false);
             setPlaceholder(info.label, info.message);
             playAudio("camera_error");
+
             throw new Error(info.message);
         }
     }
@@ -344,38 +495,54 @@ window.PinkyCamera = (() => {
     function useLocalStreamMode() {
         // Backend explicitly runs in local Python webcam mode (CAMERA_MODE=local).
         localStreamMode = true;
+
         releaseMediaStream();
+
         streamActive = true;
+
         setStatus("WAITING FOR CAMERA", false);
-        setPlaceholder("Waiting for local camera stream...", "Server is running in local webcam mode");
+
+        setPlaceholder(
+            "Waiting for local camera stream...",
+            "Server is running in local webcam mode"
+        );
     }
 
     // Handles backend gesture_state responses (remote browser-camera mode).
     function handleGestureState(message) {
         frameInFlight = false;
+
         if (!streamActive || localStreamMode) return;
 
-        const data = message && message.data ? message.data : {};
+        const data = message && message.data
+            ? message.data
+            : {};
+
         lastFrameAt = Date.now();
 
         drawLandmarks(data.landmarks);
 
         if (data.awaiting_release) {
             setStatus("REMOVE HAND", true);
+
             if (gestureMessageElement) {
-                gestureMessageElement.textContent = "Remove hand before next delivery";
+                gestureMessageElement.textContent =
+                    "Remove hand before next delivery";
             }
+
             return;
         }
 
         if (!data.hand_present) {
             setStatus("LIVE CAMERA", true);
+
             if (gestureMessageElement) {
                 gestureMessageElement.textContent =
                     data.phase === "TOSS"
                         ? "Show 1–10 for the toss"
                         : "Show hand gesture to play";
             }
+
             return;
         }
 
@@ -384,26 +551,36 @@ window.PinkyCamera = (() => {
         const raw = data.raw_prediction;
 
         setStatus(
-            raw !== null && raw !== undefined ? `DETECTING ${raw}` : "HAND DETECTED",
+            raw !== null && raw !== undefined
+                ? `DETECTING ${raw}`
+                : "HAND DETECTED",
             true
         );
 
         if (gestureMessageElement) {
             if (raw !== null && raw !== undefined) {
-                gestureMessageElement.textContent = `Hold steady: ${raw} (${stable}/${required})`;
+                gestureMessageElement.textContent =
+                    `Hold steady: ${raw} (${stable}/${required})`;
             } else {
-                gestureMessageElement.textContent = "Hand detected — hold gesture clearly";
+                gestureMessageElement.textContent =
+                    "Hand detected — hold gesture clearly";
             }
         }
     }
 
-    // Handles backend camera_frame messages (only emitted in local Python webcam mode).
+    // Handles backend camera_frame messages (local Python webcam mode).
     function handleFrame(message) {
         if (!streamActive || browserCameraActive) return;
-        const data = message && message.data ? message.data : {};
+
+        const data = message && message.data
+            ? message.data
+            : {};
+
         if (!data.image || !imageElement) return;
 
-        imageElement.src = `data:${data.mime_type || "image/jpeg"};base64,${data.image}`;
+        imageElement.src =
+            `data:${data.mime_type || "image/jpeg"};base64,${data.image}`;
+
         lastFrameAt = Date.now();
 
         if (!wasLive) {
@@ -424,7 +601,8 @@ window.PinkyCamera = (() => {
                 gestureMessageElement.textContent === "Camera initializing..."
             )
         ) {
-            gestureMessageElement.textContent = "Show hand gesture to play";
+            gestureMessageElement.textContent =
+                "Show hand gesture to play";
         }
     }
 
@@ -432,21 +610,27 @@ window.PinkyCamera = (() => {
         if (imageElement) {
             imageElement.removeAttribute("src");
         }
+
         if (viewportElement) {
             viewportElement.classList.remove("has-frame");
         }
+
         clearOverlay();
+
         setStatus(label, false);
+
         lastFrameAt = 0;
         wasLive = false;
     }
 
     function setActive(isActive, label = "WAITING FOR CAMERA") {
         streamActive = Boolean(isActive);
+
         if (!streamActive) {
             releaseMediaStream();
             localStreamMode = false;
             clearFrame(label || "CAMERA STOPPED");
+
         } else if (!browserCameraActive && !lastFrameAt) {
             setStatus(label, false);
         }
@@ -455,6 +639,7 @@ window.PinkyCamera = (() => {
     function resetForMatch() {
         streamActive = true;
         localStreamMode = false;
+
         if (!browserCameraActive) {
             clearFrame("STARTING CAMERA");
         } else {
@@ -466,8 +651,10 @@ window.PinkyCamera = (() => {
     function stop(label = "CAMERA STOPPED") {
         streamActive = false;
         localStreamMode = false;
+
         releaseMediaStream();
         clearFrame(label);
+
         setPlaceholder(
             "Allow camera access to play",
             "Webcam starts automatically when you begin a match"
@@ -477,17 +664,33 @@ window.PinkyCamera = (() => {
     function init() {
         videoElement = document.getElementById("liveCameraVideo");
         overlayCanvas = document.getElementById("cameraOverlayCanvas");
-        overlayCtx = overlayCanvas ? overlayCanvas.getContext("2d") : null;
+        overlayCtx = overlayCanvas
+            ? overlayCanvas.getContext("2d")
+            : null;
+
         imageElement = document.getElementById("liveCameraImage");
         statusElement = document.getElementById("cameraFeedStatus");
-        viewportElement = document.getElementById("cameraViewport")
-            || (imageElement ? imageElement.closest(".camera-viewport") : null);
-        gestureMessageElement = document.getElementById("gestureMessage");
-        const placeholder = document.getElementById("cameraPlaceholder");
+
+        viewportElement =
+            document.getElementById("cameraViewport") ||
+            (imageElement
+                ? imageElement.closest(".camera-viewport")
+                : null);
+
+        gestureMessageElement =
+            document.getElementById("gestureMessage");
+
+        const placeholder =
+            document.getElementById("cameraPlaceholder");
+
         if (placeholder) {
             const spans = placeholder.querySelectorAll("span");
-            placeholderTextElement = spans.length > 1 ? spans[1] : null;
-            placeholderHintElement = placeholder.querySelector("small");
+
+            placeholderTextElement =
+                spans.length > 1 ? spans[1] : null;
+
+            placeholderHintElement =
+                placeholder.querySelector("small");
         }
 
         if (!viewportElement) {
@@ -498,6 +701,7 @@ window.PinkyCamera = (() => {
         if (window.GameSocket) {
             window.GameSocket.off("camera_frame", handleFrame);
             window.GameSocket.on("camera_frame", handleFrame);
+
             window.GameSocket.off("gesture_state", handleGestureState);
             window.GameSocket.on("gesture_state", handleGestureState);
         }
@@ -507,15 +711,23 @@ window.PinkyCamera = (() => {
         }
 
         statusTimer = window.setInterval(() => {
-            if (!streamActive || browserCameraActive || !statusElement) return;
+            if (!streamActive || browserCameraActive || !statusElement) {
+                return;
+            }
+
             if (!lastFrameAt) {
                 setStatus("WAITING FOR CAMERA", false);
+
             } else if (Date.now() - lastFrameAt > 2500) {
                 setStatus("CAMERA PAUSED", false);
             }
+
         }, 1000);
 
-        window.addEventListener("beforeunload", releaseMediaStream);
+        window.addEventListener(
+            "beforeunload",
+            releaseMediaStream
+        );
     }
 
     function destroy() {
@@ -523,11 +735,17 @@ window.PinkyCamera = (() => {
             window.GameSocket.off("camera_frame", handleFrame);
             window.GameSocket.off("gesture_state", handleGestureState);
         }
+
         if (statusTimer !== null) {
             window.clearInterval(statusTimer);
             statusTimer = null;
         }
-        window.removeEventListener("beforeunload", releaseMediaStream);
+
+        window.removeEventListener(
+            "beforeunload",
+            releaseMediaStream
+        );
+
         stop("CAMERA STOPPED");
     }
 
@@ -545,5 +763,7 @@ window.PinkyCamera = (() => {
 })();
 
 document.addEventListener("DOMContentLoaded", () => {
-    if (window.PinkyCamera) window.PinkyCamera.init();
+    if (window.PinkyCamera) {
+        window.PinkyCamera.init();
+    }
 });

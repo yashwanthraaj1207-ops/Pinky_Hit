@@ -89,7 +89,7 @@ window.PinkyConfig = (() => {
         isLocalHost,
         isConfigured: () => Boolean(getWebSocketUrl()),
         CAMERA_FPS: 8,
-        JPEG_QUALITY: 0.7,
-        MAX_FRAME_WIDTH: 480
+        JPEG_QUALITY: 0.85,
+        MAX_FRAME_WIDTH: 640
     });
 })();

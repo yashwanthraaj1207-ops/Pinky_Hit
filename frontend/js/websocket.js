@@ -104,7 +104,7 @@ window.GameSocket = (() => {
 
         socket.send(JSON.stringify(message));
 
-        if (type !== "camera_frame" && type !== "ping") {
+        if (type !== "camera_frame" && type !== "calibration_frame" && type !== "ping") {
             console.log("Sent to backend:", message);
         }
 
@@ -139,6 +139,34 @@ window.GameSocket = (() => {
             return true;
         } catch (error) {
             console.error("Failed to send camera frame:", error);
+            return false;
+        }
+
+    }
+
+    function sendCalibrationFrame(payload) {
+
+        if (
+            !socket ||
+            socket.readyState !== WebSocket.OPEN
+        ) {
+            return false;
+        }
+
+        if (socket.bufferedAmount > MAX_BUFFERED_BYTES) {
+            return false;
+        }
+
+        try {
+            socket.send(
+                JSON.stringify({
+                    type: "calibration_frame",
+                    payload: payload
+                })
+            );
+            return true;
+        } catch (error) {
+            console.error("Failed to send calibration frame:", error);
             return false;
         }
 
@@ -271,6 +299,8 @@ window.GameSocket = (() => {
                     if (
                         message &&
                         message.type !== "camera_frame" &&
+                        message.type !== "calibration_frame" &&
+                        message.type !== "calibration_state" &&
                         message.type !== "gesture_state" &&
                         message.type !== "pong"
                     ) {
@@ -392,6 +422,7 @@ window.GameSocket = (() => {
         connect,
         emit,
         sendFrame,
+        sendCalibrationFrame,
         on,
         off,
         close,

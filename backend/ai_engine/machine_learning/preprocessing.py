@@ -39,6 +39,7 @@ class DataPreprocessor:
 
         self.lower_bounds = None
         self.upper_bounds = None
+        self.iqr_config = None
 
     # -----------------------------------------
     # 1. LOAD DATASET
@@ -194,6 +195,22 @@ class DataPreprocessor:
 
         return X_train_scaled, X_test_scaled
 
+    def compute_iqr_config(self, X_train, max_outlier_features=5):
+
+        q1 = np.nanpercentile(X_train, 25, axis=0)
+        q3 = np.nanpercentile(X_train, 75, axis=0)
+        iqr = q3 - q1
+
+        self.lower_bounds = q1 - 1.5 * iqr
+        self.upper_bounds = q3 + 1.5 * iqr
+        self.iqr_config = {
+            "lower_bounds": self.lower_bounds,
+            "upper_bounds": self.upper_bounds,
+            "max_outlier_features": int(max_outlier_features),
+        }
+
+        return self.iqr_config
+
     # -----------------------------------------
     # 8. SAVE PREPROCESSING MODELS
     # -----------------------------------------
@@ -215,10 +232,16 @@ class DataPreprocessor:
             self.scaler_path
         )
 
+        if self.iqr_config is not None:
+            joblib.dump(
+                self.iqr_config,
+                self.iqr_config_path
+            )
 
         print("Imputer saved successfully.")
         print("Scaler saved successfully.")
-        print("IQR configuration saved successfully.")
+        if self.iqr_config is not None:
+            print("IQR configuration saved successfully.")
 
     # -----------------------------------------
     # 9. MAIN PREPROCESSING PIPELINE

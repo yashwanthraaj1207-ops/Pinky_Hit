@@ -27,17 +27,22 @@ window.PinkyCamera = (() => {
     let streamActive = false;
     let browserCameraActive = false;
     let localStreamMode = false;
+    let calibrationMode = false;
+    let calTargets = null;
+    let gameplayTargets = null;
     let frameInFlight = false;
     let frameSentAt = 0;
     let lastFrameAt = 0;
     let wasLive = false;
     let cameraDiagnosticsLogged = false;
     let lastSentLayout = null;
+    let lastCalibrationGuideState = null;
 
     const TARGET_ASPECT = 16 / 9;
 
     const getConfig = () => window.PinkyConfig || {
         CAMERA_FPS: 8,
+        CALIBRATION_FPS: 20,
         JPEG_QUALITY: 0.85,
         MAX_FRAME_WIDTH: 640
     };
@@ -361,7 +366,12 @@ window.PinkyCamera = (() => {
 
         if (!base64) return;
 
-        const sent = window.GameSocket.sendFrame({
+        const sendFn = calibrationMode
+            ? window.GameSocket.sendCalibrationFrame
+            : window.GameSocket.sendFrame;
+        if (typeof sendFn !== "function") return;
+
+        const sent = sendFn({
             image: base64,
             mime_type: "image/jpeg",
             timestamp: now
@@ -378,9 +388,12 @@ window.PinkyCamera = (() => {
         stopCaptureLoop();
 
         const cfg = getConfig();
+        const rawFps = calibrationMode
+            ? (cfg.CALIBRATION_FPS || 20)
+            : (cfg.CAMERA_FPS || 8);
         const fps = Math.max(
             2,
-            Math.min(12, cfg.CAMERA_FPS || 8)
+            Math.min(calibrationMode ? 30 : 12, rawFps)
         );
 
         const intervalMs = Math.round(1000 / fps);
@@ -389,6 +402,153 @@ window.PinkyCamera = (() => {
             captureAndSendFrame,
             intervalMs
         );
+    }
+
+    function applyTargets(targets) {
+        if (!targets) return;
+        videoElement = targets.videoElement || null;
+        overlayCanvas = targets.overlayCanvas || null;
+        overlayCtx = overlayCanvas ? overlayCanvas.getContext("2d") : null;
+        viewportElement = targets.viewportElement || null;
+        statusElement = targets.statusElement || null;
+        placeholderTextElement = targets.placeholderTextElement || null;
+        placeholderHintElement = targets.placeholderHintElement || null;
+    }
+
+    function drawCalibrationGuide(state) {
+        if (!overlayCanvas || !overlayCtx || !viewportElement) return;
+
+        const rect = viewportElement.getBoundingClientRect();
+        const width = Math.max(1, Math.round(rect.width));
+        const height = Math.max(1, Math.round(rect.height));
+
+        if (overlayCanvas.width !== width || overlayCanvas.height !== height) {
+            overlayCanvas.width = width;
+            overlayCanvas.height = height;
+        }
+
+        const guideStatus = state && state.guide_status ? state.guide_status : "idle";
+        const colorMap = {
+            ok: "#5ce3a1",
+            warn: "#ffc44f",
+            error: "#ff7272",
+            idle: "#65d8e8"
+        };
+        const accent = colorMap[guideStatus] || "#65d8e8";
+
+        // Draw hand skeleton first so guide box ticks stay crisp on top.
+        drawLandmarks(state ? state.landmarks : null);
+
+        const srcW = videoElement && videoElement.videoWidth
+            ? videoElement.videoWidth
+            : width;
+        const srcH = videoElement && videoElement.videoHeight
+            ? videoElement.videoHeight
+            : height;
+        const box = computeContainedRect(srcW, srcH, width, height);
+
+        const guideX = box.x + box.w * 0.14;
+        const guideY = box.y + box.h * 0.12;
+        const guideW = box.w * 0.72;
+        const guideH = box.h * 0.76;
+
+        overlayCtx.save();
+
+        // Subtle outer mask highlighting the target calibration zone.
+        overlayCtx.fillStyle = "rgba(4, 15, 29, 0.28)";
+        overlayCtx.beginPath();
+        overlayCtx.rect(box.x, box.y, box.w, box.h);
+        overlayCtx.rect(guideX, guideY, guideW, guideH);
+        overlayCtx.fill("evenodd");
+
+        // Dashed guide box.
+        overlayCtx.strokeStyle = accent;
+        overlayCtx.lineWidth = 2.5;
+        overlayCtx.setLineDash([10, 8]);
+        overlayCtx.strokeRect(guideX, guideY, guideW, guideH);
+        overlayCtx.setLineDash([]);
+
+        // Crisp corner brackets.
+        const tick = Math.max(14, Math.round(Math.min(guideW, guideH) * 0.11));
+        overlayCtx.lineWidth = 4;
+        const corners = [
+            [guideX, guideY, tick, tick],
+            [guideX + guideW, guideY, -tick, tick],
+            [guideX, guideY + guideH, tick, -tick],
+            [guideX + guideW, guideY + guideH, -tick, -tick]
+        ];
+        for (const [cx, cy, dx, dy] of corners) {
+            overlayCtx.beginPath();
+            overlayCtx.moveTo(cx, cy + dy);
+            overlayCtx.lineTo(cx, cy);
+            overlayCtx.lineTo(cx + dx, cy);
+            overlayCtx.stroke();
+        }
+
+        // Optional detected hand bounding box indicator.
+        if (state && state.hand_box) {
+            const hb = state.hand_box;
+            const mapPt = (nx, ny) => {
+                const u = lastSentLayout
+                    ? (nx * lastSentLayout.targetW - lastSentLayout.offsetX) / lastSentLayout.drawW
+                    : nx;
+                const v = lastSentLayout
+                    ? (ny * lastSentLayout.targetH - lastSentLayout.offsetY) / lastSentLayout.drawH
+                    : ny;
+                return [box.x + u * box.w, box.y + v * box.h];
+            };
+            const [hx1, hy1] = mapPt(hb.min_x, hb.min_y);
+            const [hx2, hy2] = mapPt(hb.max_x, hb.max_y);
+            overlayCtx.strokeStyle = accent;
+            overlayCtx.globalAlpha = 0.55;
+            overlayCtx.lineWidth = 2;
+            overlayCtx.strokeRect(hx1, hy1, hx2 - hx1, hy2 - hy1);
+            overlayCtx.globalAlpha = 1;
+        }
+
+        overlayCtx.restore();
+    }
+
+    async function startCalibrationCamera(targets) {
+        releaseMediaStream();
+        calibrationMode = true;
+        localStreamMode = false;
+        calTargets = targets;
+        applyTargets(calTargets);
+
+        const ok = await startCamera();
+        calibrationMode = true;
+        startCaptureLoop();
+        drawCalibrationGuide(lastCalibrationGuideState);
+        return ok;
+    }
+
+    function stopCalibrationCamera(label = "CAMERA STOPPED") {
+        calibrationMode = false;
+        lastCalibrationGuideState = null;
+        streamActive = false;
+        releaseMediaStream();
+        setStatus(label, false);
+        calTargets = null;
+        if (gameplayTargets) {
+            applyTargets(gameplayTargets);
+        }
+    }
+
+    function notifyCalibrationState(state) {
+        frameInFlight = false;
+        lastCalibrationGuideState = state || null;
+        if (!calibrationMode || !streamActive) return;
+        lastFrameAt = Date.now();
+        drawCalibrationGuide(state);
+
+        // Pipeline next frame immediately if collecting/transitioning for crisp throughput.
+        if (
+            state &&
+            (state.status === "collecting" || state.status === "transition")
+        ) {
+            window.setTimeout(captureAndSendFrame, 0);
+        }
     }
 
     async function startCamera() {
@@ -470,7 +630,7 @@ window.PinkyCamera = (() => {
 
             wasLive = true;
 
-            if (gestureMessageElement) {
+            if (gestureMessageElement && !calibrationMode) {
                 gestureMessageElement.textContent =
                     "Show hand gesture (1–10 for toss)";
             }
@@ -512,7 +672,7 @@ window.PinkyCamera = (() => {
     function handleGestureState(message) {
         frameInFlight = false;
 
-        if (!streamActive || localStreamMode) return;
+        if (!streamActive || localStreamMode || calibrationMode) return;
 
         const data = message && message.data
             ? message.data
@@ -654,8 +814,18 @@ window.PinkyCamera = (() => {
         streamActive = false;
         localStreamMode = false;
 
+        if (calibrationMode) {
+            calibrationMode = false;
+            lastCalibrationGuideState = null;
+            calTargets = null;
+        }
+
         releaseMediaStream();
         clearFrame(label);
+
+        if (gameplayTargets) {
+            applyTargets(gameplayTargets);
+        }
 
         setPlaceholder(
             "Allow camera access to play",
@@ -694,6 +864,15 @@ window.PinkyCamera = (() => {
             placeholderHintElement =
                 placeholder.querySelector("small");
         }
+
+        gameplayTargets = {
+            videoElement,
+            overlayCanvas,
+            viewportElement,
+            statusElement,
+            placeholderTextElement,
+            placeholderHintElement
+        };
 
         if (!viewportElement) {
             console.warn("PinkyCamera: #cameraViewport was not found.");
@@ -755,12 +934,17 @@ window.PinkyCamera = (() => {
         init,
         destroy,
         startCamera,
+        startCalibrationCamera,
+        stopCalibrationCamera,
+        notifyCalibrationState,
+        drawCalibrationGuide,
         useLocalStreamMode,
         setActive,
         resetForMatch,
         stop,
         clearFrame,
-        isBrowserCameraActive: () => browserCameraActive
+        isBrowserCameraActive: () => browserCameraActive,
+        isCalibrationMode: () => calibrationMode
     };
 })();
 

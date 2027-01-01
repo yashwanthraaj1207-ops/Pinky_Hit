@@ -278,8 +278,12 @@
             id === "teamScreen" ||
             id === "scoreboardScreen" ||
             id === "settingsScreen" ||
-            id === "setupScreen"
+            id === "setupScreen" ||
+            id === "calibrationScreen"
         );
+        if (window.PinkyCalibration && typeof window.PinkyCalibration.onScreenChange === "function") {
+            window.PinkyCalibration.onScreenChange(id);
+        }
         if (isMenuScreen && !activeMatchSession) {
             audioMusic("home_theme", true, 550, HOME_MUSIC_RATE);
             audioStopAmbient(200);
@@ -413,8 +417,34 @@
         audioSfx("button_hover");
     });
 
+    const homePlayBtn = document.getElementById("homePlayBtn");
+    if (homePlayBtn) {
+        homePlayBtn.addEventListener("click", () => {
+            if (homePlayBtn.disabled) {
+                audioSfx("button_disabled");
+                return;
+            }
+            audioSfx("play_button");
+            triggerArcadePress(homePlayBtn);
+            if (
+                window.PinkyCalibration &&
+                typeof window.PinkyCalibration.handlePlayClick === "function"
+            ) {
+                window.PinkyCalibration.handlePlayClick();
+            } else {
+                navigate("setupScreen");
+            }
+        });
+    }
+
+    document.addEventListener("pinky-notify", event => {
+        if (event.detail && event.detail.message) {
+            notify(event.detail.message);
+        }
+    });
+
     document.addEventListener("navigate", event => {
-        navigate(event.detail);
+        navigate(event.detail, event.options || {});
     });
 
 
@@ -460,13 +490,25 @@
     // ========================================
 
     function getMatchConfig() {
-        return {
+        const playerCtx = (
+            window.PinkyCalibration &&
+            typeof window.PinkyCalibration.getActivePlayerContext === "function"
+        )
+            ? window.PinkyCalibration.getActivePlayerContext()
+            : { player_id: null, use_default_model: false };
+
+        const config = {
             difficulty: document.getElementById("difficulty").value,
             total_overs: Number(document.getElementById("totalOvers").value),
             max_wickets: Number(document.getElementById("maxWickets").value),
             toss_choice: document.getElementById("tossChoice").value,
-            decision: document.getElementById("decision").value
+            decision: document.getElementById("decision").value,
+            use_default_model: Boolean(playerCtx.use_default_model)
         };
+        if (playerCtx.player_id) {
+            config.player_id = playerCtx.player_id;
+        }
+        return config;
     }
 
 
@@ -607,7 +649,14 @@
             tossStartSoundPlayed = true;
             audioSfx("toss_start");
         }
-        notify("Game started! Show 1–10 to the camera for the toss.");
+        const modelInfo = message && message.data && message.data.model_info
+            ? message.data.model_info
+            : null;
+        if (modelInfo && modelInfo.type === "personalized") {
+            notify(`Game started (${modelInfo.selected_model_name || "Personalised KNN"})! Show 1–10 for the toss.`);
+        } else {
+            notify("Game started (Default KNN)! Show 1–10 to the camera for the toss.");
+        }
     });
 
 

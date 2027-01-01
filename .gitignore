@@ -40,6 +40,10 @@ ENV/
 # Dataset files (large local raw/processed CSVs)
 dataset/raw/*.csv
 dataset/processed/*.csv
+dataset/players/
+
+# Player-specific personalized models (generated dynamically per player)
+backend/ai_engine/models/players/
 
 # Jupyter Notebook
 .ipynb_checkpoints/

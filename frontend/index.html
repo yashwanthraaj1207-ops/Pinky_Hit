@@ -18,6 +18,7 @@
     <link rel="stylesheet" href="css/animations.css?v=2.2">
     <link rel="stylesheet" href="css/transitions.css?v=2.6">
     <link rel="stylesheet" href="css/announcements.css">
+    <link rel="stylesheet" href="css/calibration.css?v=1.0">
 </head>
 
 <body>
@@ -103,7 +104,7 @@
                 <span class="btn-label">SCOREBOARD</span>
             </button>
 
-            <button type="button" class="pixel-nav-btn play" data-go="setupScreen">
+            <button type="button" id="homePlayBtn" class="pixel-nav-btn play">
                 <svg class="btn-icon" viewBox="0 0 24 24" aria-hidden="true" shape-rendering="crispEdges">
                     <path d="M6 4l14 8-14 8V4z" fill="#fffef2" stroke="#8a3808" stroke-width="2" stroke-linejoin="miter"/>
                     <path d="M8 7l8.5 5H8V7z" fill="#ffffff"/>
@@ -133,6 +134,20 @@
 
             <p class="kicker">READY FOR THE CHALLENGE?</p>
             <h1>Match Setup</h1>
+
+            <div class="setup-player-banner" id="setupPlayerBanner">
+                <div class="setup-player-info">
+                    <div class="setup-player-name-row">
+                        <b id="setupPlayerName">Guest Player</b>
+                        <span class="model-pill is-default" id="setupModelPill">DEFAULT KNN</span>
+                    </div>
+                    <small id="setupModelDetail">Choose a player profile to calibrate your own KNN model</small>
+                </div>
+                <div class="setup-player-actions">
+                    <button type="button" class="pixel-btn blue" id="setupSwitchPlayerBtn">⇄ SWITCH</button>
+                    <button type="button" class="pixel-btn gold" id="setupRecalibrateBtn">✦ CALIBRATE</button>
+                </div>
+            </div>
 
             <div class="setup-grid">
 
@@ -197,6 +212,164 @@
             <div class="button-row">
                 <button class="pixel-btn blue" data-go="homeScreen">← BACK</button>
                 <button class="pixel-btn gold" id="startMatchBtn">START MATCH ▶</button>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- HAND CALIBRATION SCREEN -->
+    <section class="screen menu-screen calibration-screen" id="calibrationScreen" aria-label="Hand gesture calibration">
+
+        <div class="panel calibration-shell">
+
+            <header class="calibration-header">
+                <div class="calibration-heading-group">
+                    <p class="kicker" id="calModeBadge">NEW PLAYER KNN CALIBRATION (11 × 1,000)</p>
+                    <h1>Hand Calibration</h1>
+                </div>
+                <div class="calibration-header-actions">
+                    <span class="cal-player-chip">PLAYER: <b id="calPlayerName">New Player</b></span>
+                    <button type="button" class="pixel-btn blue" id="calSwitchPlayerBtn">⇄ SWITCH</button>
+                    <button type="button" class="pixel-btn blue" id="calBackHomeBtn">← HOME</button>
+                </div>
+            </header>
+
+            <div class="calibration-grid" id="calMainGrid">
+
+                <!-- LEFT: LIVE CAMERA & VISUAL GUIDANCE -->
+                <div class="cal-camera-card">
+                    <div class="camera-panel-heading">
+                        <span class="camera-title">HAND POSITION GUIDE</span>
+                        <span id="calFeedStatus">READY</span>
+                    </div>
+
+                    <div class="camera-viewport" id="calCameraViewport">
+                        <video id="calCameraVideo" autoplay playsinline muted></video>
+                        <canvas id="calCameraOverlay" aria-hidden="true"></canvas>
+                        <div class="camera-placeholder" id="calCameraPlaceholder">
+                            <span class="camera-placeholder-icon" aria-hidden="true">✋</span>
+                            <span>Position your hand inside the guide</span>
+                            <small>Click Start Calibration to enable your webcam</small>
+                        </div>
+                    </div>
+
+                    <div class="cal-guidance-banner" id="calGuidanceBanner" aria-live="polite">
+                        <span class="guide-dot" aria-hidden="true"></span>
+                        <span id="calGuidanceText">Click START CALIBRATION and position your hand inside the guide box.</span>
+                    </div>
+
+                    <div class="cal-mode-bar">
+                        <div class="cal-mode-tabs">
+                            <button type="button" class="cal-mode-tab is-active" id="calModeFreshBtn">FULL CALIBRATION (11,000)</button>
+                            <button type="button" class="cal-mode-tab" id="calModeAppendBtn" disabled>ADD NEW SAMPLES</button>
+                        </div>
+                        <div class="cal-append-row is-hidden" id="calAppendOptions">
+                            <span>Select gestures below · New samples each:</span>
+                            <select id="calAppendCount" aria-label="New samples per gesture">
+                                <option value="100">100</option>
+                                <option value="250" selected>250</option>
+                                <option value="500">500</option>
+                                <option value="1000">1,000</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- RIGHT: TARGET GESTURE, PROGRESS & CONTROLS -->
+                <div class="cal-controls-card">
+                    <div class="cal-target-box">
+                        <div class="cal-target-badge" id="calTargetBadge">1</div>
+                        <div class="cal-target-text">
+                            <h2 id="calTargetTitle">Gesture 1</h2>
+                            <p id="calTargetHint">Raise 1 finger (index) clearly inside the guide.</p>
+                        </div>
+                    </div>
+
+                    <div class="cal-progress-group">
+                        <div>
+                            <div class="cal-meter-label">
+                                <span>Current Gesture Samples</span>
+                                <b id="calGestureProgressText">0 / 1,000</b>
+                            </div>
+                            <div class="cal-progress-track">
+                                <div class="cal-progress-fill" id="calGestureFill"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="cal-meter-label">
+                                <span>Overall Dataset Progress</span>
+                                <b id="calOverallText">0 / 11,000</b>
+                            </div>
+                            <div class="cal-progress-track">
+                                <div class="cal-progress-fill is-gold" id="calOverallFill"></div>
+                            </div>
+                        </div>
+
+                        <div>
+                            <div class="cal-meter-label">
+                                <span>Pose Variety / Coverage</span>
+                                <b id="calDiversityText">0%</b>
+                            </div>
+                            <div class="cal-progress-track is-slim">
+                                <div class="cal-progress-fill is-diversity" id="calDiversityFill"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="cal-gesture-grid" id="calGestureGrid" aria-label="Gesture collection progress"></div>
+
+                    <div class="cal-action-row">
+                        <button type="button" class="pixel-btn gold" id="calStartBtn">▶ START CALIBRATION</button>
+                        <button type="button" class="pixel-btn blue is-hidden" id="calPauseBtn">⏸ PAUSE</button>
+                        <button type="button" class="pixel-btn blue is-hidden" id="calRetryBtn">↺ RETRY</button>
+                        <button type="button" class="pixel-btn gold is-hidden" id="calSkipBreakBtn">I'M READY ▶</button>
+                    </div>
+
+                    <div class="cal-secondary-row">
+                        <button type="button" class="cal-link-btn" id="calUseDefaultBtn">Skip &amp; play with default KNN</button>
+                        <button type="button" class="cal-link-btn" id="calCancelBtn">Cancel calibration</button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- AUTOMATED TRAINING PROGRESS PANEL -->
+            <div class="cal-training-panel is-hidden" id="calTrainingPanel" aria-live="polite">
+                <h2>Training Your Personalised KNN Model</h2>
+                <p id="calTrainingMessage">Validating dataset...</p>
+                <div class="cal-meter-label">
+                    <span>Pipeline Progress</span>
+                    <b id="calTrainingPct">0%</b>
+                </div>
+                <div class="cal-progress-track">
+                    <div class="cal-progress-fill is-gold" id="calTrainingFill"></div>
+                </div>
+                <div class="cal-stage-list">
+                    <div class="cal-stage-pill" id="calStageValidate">1. Validate Data</div>
+                    <div class="cal-stage-pill" id="calStageTrain">2. Train KNN</div>
+                    <div class="cal-stage-pill" id="calStageEvaluate">3. Evaluate &amp; Select</div>
+                    <div class="cal-stage-pill" id="calStageSave">4. Save Profile</div>
+                </div>
+            </div>
+
+            <!-- TRAINING COMPLETE SUMMARY PANEL -->
+            <div class="cal-results-panel is-hidden" id="calResultsPanel" aria-live="polite">
+                <h2>Personalised KNN Model Ready!</h2>
+                <p id="calComparisonNote" class="is-hidden"></p>
+                <div class="cal-winner-summary">
+                    <div class="cal-stat-tile"><span>Best KNN Model</span><b id="calWinnerAlgo">—</b></div>
+                    <div class="cal-stat-tile"><span>Test Accuracy</span><b id="calWinnerAcc">—</b></div>
+                    <div class="cal-stat-tile"><span>Macro F1</span><b id="calWinnerF1">—</b></div>
+                    <div class="cal-stat-tile"><span>Unique Samples</span><b id="calWinnerSamples">—</b></div>
+                </div>
+                <div class="cal-model-list" id="calModelLeaderboard"></div>
+                <div class="button-row">
+                    <button type="button" class="pixel-btn blue" id="calRecalibrateAgainBtn">⟳ ADD SAMPLES</button>
+                    <button type="button" class="pixel-btn gold" id="calPlayWithModelBtn">PLAY WITH MY KNN ▶</button>
+                </div>
             </div>
 
         </div>
@@ -612,6 +785,28 @@
 </main>
 
 
+<div class="player-modal-backdrop" id="playerProfileModal" aria-hidden="true" role="dialog" aria-modal="true" aria-labelledby="playerModalTitle">
+    <div class="panel player-modal">
+        <p class="kicker">ADAPTIVE KNN GESTURE AI</p>
+        <h2 id="playerModalTitle">Who's Playing?</h2>
+        <p>Enter your player name so Pinky Hit can load your personalised KNN gesture model or calibrate a new one just for you.</p>
+        <form id="playerProfileForm">
+            <label class="player-input-label" for="playerNameInput">
+                Player Name / ID
+                <input type="text" id="playerNameInput" maxlength="48" placeholder="e.g. Alex" autocomplete="nickname" required>
+            </label>
+            <div class="recent-players-wrap is-hidden" id="recentPlayersWrap">
+                <small>Recent Profiles on This Browser</small>
+                <div class="recent-player-chips" id="recentPlayerChips"></div>
+            </div>
+            <div class="button-row">
+                <button type="button" class="pixel-btn blue" id="playerModalCancelBtn">CANCEL</button>
+                <button type="submit" class="pixel-btn gold">CONTINUE ▶</button>
+            </div>
+        </form>
+    </div>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
 
@@ -627,7 +822,8 @@
 <script src="js/announcement_engine.js"></script>
 <script src="js/snowfall.js"></script>
 <script src="js/game.js?v=3.0"></script>
-<script src="js/main.js?v=3.0"></script>
+<script src="js/calibration.js?v=1.0"></script>
+<script src="js/main.js?v=3.1"></script>
 
 </body>
 </html>

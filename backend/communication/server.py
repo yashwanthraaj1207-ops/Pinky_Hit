@@ -50,7 +50,15 @@ class HeadSupportingServerConnection(ServerConnection):
 
         super().data_received(data)
 
+from ai_engine.machine_learning.adaptive_trainer import AdaptiveModelTrainer
+from ai_engine.machine_learning.calibration_manager import DEFAULT_SAMPLES_PER_GESTURE
 from ai_engine.machine_learning.gesture_predictor import GesturePredictor
+from ai_engine.machine_learning.player_model_manager import (
+    PlayerModelManager,
+    sanitize_player_id,
+    validate_player_id,
+)
+from ai_engine.vision.vision_pipeline import MODE_CALIBRATION, VisionPipeline
 from communication.vision_game_bridge import VisionGameBridge
 from communication.websocket_manager import WebSocketManager
 
@@ -189,6 +197,13 @@ class ClientSession:
     last_frame_at: float = 0.0
     last_camera_send: float = 0.0
     last_invalid_frame_notice: float = 0.0
+    player_id: object = None
+    player_name: object = None
+    calibration_pipeline: object = None
+    calibration_task: object = None
+    processing_calibration_frame: bool = False
+    last_calibration_frame_at: float = 0.0
+    calibration_cancel_event: asyncio.Event = field(default_factory=asyncio.Event)
     created_at: float = field(default_factory=time.monotonic)
 
 
@@ -204,7 +219,12 @@ class GameServer:
         max_sessions=6,
         max_vision_workers=2,
         max_frame_bytes=512 * 1024,
-        max_frame_dimension=1280
+        max_frame_dimension=1280,
+        player_model_manager=None,
+        trainer=None,
+        min_calibration_frame_interval=0.03,
+        calibration_transition_seconds=2.5,
+        default_samples_per_gesture=DEFAULT_SAMPLES_PER_GESTURE
     ):
         if camera_mode not in ("remote", "local"):
             raise ValueError("camera_mode must be 'remote' or 'local'.")
@@ -235,6 +255,20 @@ class GameServer:
         self._stopping = False
         self.shared_predictor = None
         self._predictor_lock = asyncio.Lock()
+
+        self.player_model_manager = (
+            player_model_manager
+            if player_model_manager is not None
+            else PlayerModelManager()
+        )
+        self.trainer = (
+            trainer
+            if trainer is not None
+            else AdaptiveModelTrainer(player_model_manager=self.player_model_manager)
+        )
+        self.min_calibration_frame_interval = float(min_calibration_frame_interval)
+        self.calibration_transition_seconds = float(calibration_transition_seconds)
+        self.default_samples_per_gesture = int(default_samples_per_gesture)
 
         self.camera_executor = ThreadPoolExecutor(
             max_workers=max_vision_workers,
@@ -444,6 +478,25 @@ class GameServer:
             return
         await self._cleanup_session(session)
 
+    async def _cleanup_calibration(self, session):
+        session.calibration_cancel_event.set()
+        cal_task = session.calibration_task
+        if cal_task is not None and cal_task is not asyncio.current_task():
+            try:
+                await cal_task
+            except Exception as error:
+                print(f"Session {session.session_id} calibration task cleanup error:", repr(error))
+            if session.calibration_task is cal_task:
+                session.calibration_task = None
+        if session.calibration_pipeline is not None:
+            cal_pipeline = session.calibration_pipeline
+            session.calibration_pipeline = None
+            try:
+                await self.run_camera_task(cal_pipeline.close)
+            except Exception as error:
+                print(f"Session {session.session_id} calibration cleanup error:", repr(error))
+        session.processing_calibration_frame = False
+
     async def _cleanup_session(self, session):
         async with session.lock:
             session.stop_event.set()
@@ -463,6 +516,7 @@ class GameServer:
                 except Exception as error:
                     print(f"Session {session.session_id} bridge cleanup error:", repr(error))
             session.processing_frame = False
+            await self._cleanup_calibration(session)
 
     # -----------------------------------------
     # SERVER LIFECYCLE
@@ -523,6 +577,22 @@ class GameServer:
                 await self.send_status(websocket)
             elif message_type == "get_scoreboard":
                 await self.send_scoreboard(websocket)
+            elif message_type == "check_player_model":
+                await self.check_player_model(payload, websocket=websocket)
+            elif message_type == "start_calibration":
+                await self.start_calibration(payload, websocket=websocket)
+            elif message_type == "calibration_frame":
+                await self.handle_calibration_frame(payload, websocket=websocket)
+            elif message_type == "pause_calibration":
+                await self.control_calibration("pause", websocket=websocket)
+            elif message_type == "resume_calibration":
+                await self.control_calibration("resume", websocket=websocket)
+            elif message_type == "skip_calibration_transition":
+                await self.control_calibration("skip_transition", websocket=websocket)
+            elif message_type == "retry_calibration_gesture":
+                await self.control_calibration("retry", websocket=websocket)
+            elif message_type == "cancel_calibration":
+                await self.cancel_calibration(websocket=websocket)
             else:
                 await self.websocket_manager.send_to_client(
                     websocket,
@@ -541,6 +611,331 @@ class GameServer:
             )
 
     # -----------------------------------------
+    # PLAYER MODEL & ADAPTIVE CALIBRATION
+    # -----------------------------------------
+
+    @staticmethod
+    def _resolve_player_identity(payload):
+        raw_id = payload.get("player_id")
+        raw_name = payload.get("player_name")
+        if isinstance(raw_id, str) and raw_id.strip():
+            player_id = validate_player_id(raw_id)
+            player_name = (
+                raw_name.strip()[:48]
+                if isinstance(raw_name, str) and raw_name.strip()
+                else player_id
+            )
+            return player_id, player_name
+        if isinstance(raw_name, str) and raw_name.strip():
+            player_id = sanitize_player_id(raw_name)
+            return player_id, raw_name.strip()[:48]
+        raise ValueError("Please provide a valid player name or player ID.")
+
+    async def check_player_model(self, payload, websocket=None):
+        session = self._get_session(websocket)
+        player_id, player_name = self._resolve_player_identity(payload)
+        info = await self.run_camera_task(
+            self.player_model_manager.get_player_info,
+            player_id
+        )
+        info["player_name"] = (
+            info["model_info"].get("player_name", player_name)
+            if info.get("model_info")
+            else player_name
+        )
+        session.player_id = player_id
+        session.player_name = info["player_name"]
+        await self._send_session(
+            session,
+            {
+                "type": "player_model_status",
+                "data": info
+            }
+        )
+
+    def _create_calibration_pipeline(self):
+        pipeline = VisionPipeline(
+            mode=MODE_CALIBRATION,
+            player_model_manager=self.player_model_manager,
+            trainer=self.trainer
+        )
+        pipeline.calibration_manager.transition_seconds = self.calibration_transition_seconds
+        return pipeline
+
+    async def start_calibration(self, payload, websocket=None):
+        session = self._get_session(websocket)
+        async with session.lock:
+            if self.camera_mode == "local":
+                await self._send_session(
+                    session,
+                    {
+                        "type": "error",
+                        "message": "Browser calibration requires CAMERA_MODE=remote."
+                    }
+                )
+                return
+
+            if session.bridge is not None:
+                await self._send_session(
+                    session,
+                    {
+                        "type": "error",
+                        "message": "Stop the active match before starting calibration."
+                    }
+                )
+                return
+
+            if session.calibration_task is not None:
+                await self._send_session(
+                    session,
+                    {
+                        "type": "error",
+                        "message": "KNN model training is already in progress."
+                    }
+                )
+                return
+
+            player_id, player_name = self._resolve_player_identity(payload)
+            calibration_mode = payload.get("calibration_mode", "fresh")
+            target_per_gesture = payload.get(
+                "target_per_gesture",
+                self.default_samples_per_gesture
+            )
+            target_gestures = payload.get("target_gestures")
+
+            if session.calibration_pipeline is None:
+                session.calibration_pipeline = await self.run_camera_task(
+                    self._create_calibration_pipeline
+                )
+
+            state = await self.run_camera_task(
+                session.calibration_pipeline.start_calibration,
+                player_id=player_id,
+                player_name=player_name,
+                calibration_mode=calibration_mode,
+                target_per_gesture=target_per_gesture,
+                target_gestures=target_gestures
+            )
+
+            session.player_id = player_id
+            session.player_name = player_name
+            session.calibration_cancel_event.clear()
+            session.processing_calibration_frame = False
+            session.last_calibration_frame_at = 0.0
+
+            await self._send_session(
+                session,
+                {
+                    "type": "calibration_started",
+                    "data": state
+                }
+            )
+
+    async def handle_calibration_frame(self, payload, websocket=None):
+        session = self._get_session(websocket)
+
+        if self.camera_mode == "local":
+            return
+
+        pipeline = session.calibration_pipeline
+        if (
+            pipeline is None
+            or session.calibration_cancel_event.is_set()
+            or session.calibration_task is not None
+        ):
+            return
+
+        now = time.monotonic()
+        if (
+            session.processing_calibration_frame
+            or (now - session.last_calibration_frame_at < self.min_calibration_frame_interval)
+        ):
+            return
+
+        try:
+            frame = decode_camera_frame(
+                payload,
+                max_bytes=self.max_frame_bytes,
+                max_dimension=self.max_frame_dimension
+            )
+        except ValueError as error:
+            if now - session.last_invalid_frame_notice >= 2.0:
+                session.last_invalid_frame_notice = now
+                await self._send_session(
+                    session,
+                    {"type": "error", "code": "INVALID_FRAME", "message": str(error)}
+                )
+            return
+
+        session.processing_calibration_frame = True
+        session.last_calibration_frame_at = now
+        try:
+            _, state = await self.run_camera_task(
+                pipeline.process_calibration_frame,
+                frame,
+                False
+            )
+
+            if (
+                session.calibration_pipeline is not pipeline
+                or session.calibration_cancel_event.is_set()
+            ):
+                return
+
+            await self._send_session(
+                session,
+                {
+                    "type": "calibration_state",
+                    "data": state
+                }
+            )
+
+            if state.get("ready_to_train") and session.calibration_task is None:
+                session.calibration_task = asyncio.create_task(
+                    self._train_session_model(
+                        session=session,
+                        pipeline=pipeline,
+                        player_id=state.get("player_id") or session.player_id,
+                        player_name=state.get("player_name") or session.player_name
+                    )
+                )
+        except Exception as error:
+            print(f"Calibration frame error (session {session.session_id}):", repr(error))
+            if now - session.last_invalid_frame_notice >= 2.0:
+                session.last_invalid_frame_notice = now
+                await self._send_session(
+                    session,
+                    {
+                        "type": "error",
+                        "code": "CALIBRATION_FRAME_ERROR",
+                        "message": "Unable to process calibration frame."
+                    }
+                )
+        finally:
+            session.processing_calibration_frame = False
+
+    async def _train_session_model(self, session, pipeline, player_id, player_name):
+        loop = asyncio.get_running_loop()
+
+        def _on_progress(progress_payload):
+            if session.calibration_cancel_event.is_set():
+                return
+            try:
+                asyncio.run_coroutine_threadsafe(
+                    self._send_session(
+                        session,
+                        {
+                            "type": "calibration_training_progress",
+                            "data": progress_payload
+                        }
+                    ),
+                    loop
+                )
+            except RuntimeError:
+                pass
+
+        try:
+            result = await self.run_camera_task(
+                pipeline.train_player_model,
+                player_id=player_id,
+                player_name=player_name,
+                progress_callback=_on_progress,
+                load_after_training=False
+            )
+            if not session.calibration_cancel_event.is_set():
+                player_info = await self.run_camera_task(
+                    self.player_model_manager.get_player_info,
+                    player_id
+                )
+                # Strip internal filesystem paths before sending over WebSocket.
+                public_result = {
+                    k: v for k, v in result.items()
+                    if k != "artifact_paths"
+                }
+                public_result["player_info"] = player_info
+                await self._send_session(
+                    session,
+                    {
+                        "type": "calibration_completed",
+                        "data": public_result
+                    }
+                )
+        except ValueError as error:
+            if not session.calibration_cancel_event.is_set():
+                await self._send_session(
+                    session,
+                    {
+                        "type": "calibration_error",
+                        "message": str(error)
+                    }
+                )
+        except Exception as error:
+            print(f"Model training error (session {session.session_id}):", repr(error))
+            if not session.calibration_cancel_event.is_set():
+                await self._send_session(
+                    session,
+                    {
+                        "type": "calibration_error",
+                        "message": "KNN model training failed. Please retry calibration."
+                    }
+                )
+        finally:
+            if session.calibration_pipeline is pipeline:
+                session.calibration_pipeline = None
+                try:
+                    await self.run_camera_task(pipeline.close)
+                except Exception as cleanup_error:
+                    print("Calibration pipeline cleanup error:", repr(cleanup_error))
+            if session.calibration_task is asyncio.current_task():
+                session.calibration_task = None
+
+    async def control_calibration(self, action, websocket=None):
+        session = self._get_session(websocket)
+        pipeline = session.calibration_pipeline
+        if pipeline is None:
+            await self._send_session(
+                session,
+                {"type": "error", "message": "No active calibration session."}
+            )
+            return
+
+        method_map = {
+            "pause": pipeline.pause_calibration,
+            "resume": pipeline.resume_calibration,
+            "skip_transition": pipeline.skip_calibration_transition,
+            "retry": pipeline.retry_calibration_gesture,
+        }
+        handler = method_map.get(action)
+        if handler is None:
+            raise ValueError("Unsupported calibration action.")
+
+        state = await self.run_camera_task(handler)
+        await self._send_session(
+            session,
+            {
+                "type": "calibration_state",
+                "data": state
+            }
+        )
+
+    async def cancel_calibration(self, websocket=None):
+        session = self._get_session(websocket)
+        async with session.lock:
+            if session.calibration_pipeline is not None:
+                try:
+                    await self.run_camera_task(session.calibration_pipeline.cancel_calibration)
+                except Exception:
+                    pass
+            await self._cleanup_calibration(session)
+        await self._send_session(
+            session,
+            {
+                "type": "calibration_cancelled",
+                "message": "Calibration cancelled."
+            }
+        )
+
+    # -----------------------------------------
     # CONFIG VALIDATION
     # -----------------------------------------
 
@@ -551,6 +946,8 @@ class GameServer:
         max_wickets = config.get("max_wickets", 10)
         toss_choice = config.get("toss_choice", "even")
         decision = config.get("decision", "bat")
+        raw_player_id = config.get("player_id")
+        use_default_model = bool(config.get("use_default_model", False))
 
         if difficulty not in ("easy", "medium", "hard"):
             raise ValueError("Invalid difficulty.")
@@ -565,27 +962,37 @@ class GameServer:
         if decision not in ("bat", "bowl"):
             raise ValueError("Decision must be bat or bowl.")
 
+        player_id = None
+        if isinstance(raw_player_id, str) and raw_player_id.strip():
+            player_id = validate_player_id(raw_player_id)
+
         return {
             "difficulty": difficulty,
             "total_overs": total_overs,
             "max_wickets": max_wickets,
             "toss_choice": toss_choice,
-            "decision": decision
+            "decision": decision,
+            "player_id": player_id,
+            "use_default_model": use_default_model
         }
 
     # -----------------------------------------
     # START GAME (ISOLATED PER CLIENT SESSION)
     # -----------------------------------------
 
-    def _create_bridge(self, config, use_local_camera, predictor):
+    def _create_bridge(self, config, use_local_camera, predictor, player_id=None):
         try:
-            return VisionGameBridge(
-                difficulty=config["difficulty"],
-                total_overs=config["total_overs"],
-                max_wickets=config["max_wickets"],
-                use_local_camera=use_local_camera,
-                gesture_predictor=predictor
-            )
+            kwargs = {
+                "difficulty": config["difficulty"],
+                "total_overs": config["total_overs"],
+                "max_wickets": config["max_wickets"],
+                "use_local_camera": use_local_camera,
+                "gesture_predictor": predictor,
+            }
+            if player_id is not None and predictor is None:
+                kwargs["player_id"] = player_id
+                kwargs["player_model_manager"] = self.player_model_manager
+            return VisionGameBridge(**kwargs)
         except TypeError:
             # Compatibility for simplified test doubles mocking VisionGameBridge.
             return VisionGameBridge(
@@ -618,18 +1025,39 @@ class GameServer:
                 ):
                     raise ValueError("Local server webcam is already in use by another session.")
 
-                predictor = self.shared_predictor
-                if not use_local_camera and (predictor is None or not predictor.is_loaded()):
-                    try:
-                        predictor = await self.ensure_model_loaded()
-                    except Exception:
-                        predictor = None
+                # Close any lingering calibration session cleanly before match start.
+                if session.calibration_pipeline is not None:
+                    await self._cleanup_calibration(session)
+
+                requested_player_id = validated.get("player_id")
+                use_default = validated.get("use_default_model", False)
+                has_personal_model = (
+                    bool(requested_player_id)
+                    and not use_default
+                    and self.player_model_manager.has_player_model(requested_player_id)
+                )
+
+                if has_personal_model:
+                    # Dedicated predictor owned by this session's VisionPipeline;
+                    # shared_predictor is never modified.
+                    predictor = None
+                    active_player_id = requested_player_id
+                    session.player_id = requested_player_id
+                else:
+                    active_player_id = None
+                    predictor = self.shared_predictor
+                    if not use_local_camera and (predictor is None or not predictor.is_loaded()):
+                        try:
+                            predictor = await self.ensure_model_loaded()
+                        except Exception:
+                            predictor = None
 
                 bridge = await self.run_camera_task(
                     self._create_bridge,
                     validated,
                     use_local_camera,
-                    predictor
+                    predictor,
+                    active_player_id
                 )
                 session.bridge = bridge
 
@@ -647,7 +1075,8 @@ class GameServer:
                     result = {
                         **result,
                         "camera_mode": "local" if use_local_camera else "remote",
-                        "session_id": session.session_id
+                        "session_id": session.session_id,
+                        "player_id": requested_player_id,
                     }
 
                 await self._send_session(

@@ -19,15 +19,24 @@ class VisionGameBridge:
         total_overs=5,
         max_wickets=10,
         use_local_camera=True,
-        gesture_predictor=None
+        gesture_predictor=None,
+        player_id=None,
+        player_model_manager=None
     ):
 
         if gesture_predictor is not None:
             self.vision = VisionPipeline(
                 gesture_predictor=gesture_predictor
             )
+        elif player_id is not None:
+            self.vision = VisionPipeline(
+                player_id=player_id,
+                player_model_manager=player_model_manager
+            )
         else:
             self.vision = VisionPipeline()
+
+        self.player_id = player_id
 
         self.game = GameController(
             difficulty=difficulty,
@@ -97,12 +106,17 @@ class VisionGameBridge:
                 stabilizer.reset()
             self.is_running = True
 
-        return {
+        response = {
             "status": "TOSS_STARTED",
             "toss_choice": self.toss_choice,
             "human_decision": self.human_decision,
             "camera_mode": "local" if self.use_local_camera else "remote"
         }
+        if hasattr(self.vision, "get_active_model_info"):
+            model_info = self.vision.get_active_model_info()
+            if isinstance(model_info, dict):
+                response["model_info"] = model_info
+        return response
 
     # =============================================
     # INTERNAL STATE TRANSITION FROM PREDICTION

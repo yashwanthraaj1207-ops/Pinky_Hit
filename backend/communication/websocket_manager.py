@@ -94,7 +94,7 @@ class WebSocketManager:
                         raise ValueError("Message must be a JSON object.")
 
                     msg_type = data.get("type", "<missing>")
-                    if msg_type != "camera_frame":
+                    if msg_type not in ("camera_frame", "calibration_frame"):
                         print(f"Received message type: {msg_type}")
 
                     if self.on_message is not None:

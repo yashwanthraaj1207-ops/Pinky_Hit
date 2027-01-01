@@ -549,18 +549,20 @@ window.PinkyCamera = (() => {
         const stable = Number(data.stable_frames || 0);
         const required = Number(data.required_frames || 3);
         const raw = data.raw_prediction;
+        const hasRaw = raw !== null && raw !== undefined;
+        const displayRaw = hasRaw && Number(raw) === 11 ? "Dot" : raw;
 
         setStatus(
-            raw !== null && raw !== undefined
-                ? `DETECTING ${raw}`
+            hasRaw
+                ? `DETECTING ${displayRaw}`
                 : "HAND DETECTED",
             true
         );
 
         if (gestureMessageElement) {
-            if (raw !== null && raw !== undefined) {
+            if (hasRaw) {
                 gestureMessageElement.textContent =
-                    `Hold steady: ${raw} (${stable}/${required})`;
+                    `Hold steady: ${displayRaw} (${stable}/${required})`;
             } else {
                 gestureMessageElement.textContent =
                     "Hand detected — hold gesture clearly";

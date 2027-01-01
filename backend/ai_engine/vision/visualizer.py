@@ -16,7 +16,7 @@ class Visualizer:
 
         if symbol is not None:
 
-            text = f"Gesture: {symbol}"
+            text = f"Gesture: {'Dot' if symbol == 11 else symbol}"
 
             if confidence is not None:
                 text += f" | Confidence: {confidence:.2f}"

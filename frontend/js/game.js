@@ -10,6 +10,11 @@ window.HandCricketGame = (() => {
 
     const $ = id => document.getElementById(id);
 
+    function formatMove(move, fallback = "—") {
+        if (move === null || move === undefined) return fallback;
+        return Number(move) === 11 ? "Dot" : move;
+    }
+
 
     // ============================================
     // MATCH SETUP
@@ -196,10 +201,10 @@ window.HandCricketGame = (() => {
                     : `INNINGS ${state.innings || 1}`;
         }
         if ($("humanGesture")) {
-            $("humanGesture").textContent = state.human_move ?? "WAITING";
+            $("humanGesture").textContent = formatMove(state.human_move, "WAITING");
         }
         if ($("aiGesture")) {
-            $("aiGesture").textContent = state.ai_move ?? "—";
+            $("aiGesture").textContent = formatMove(state.ai_move, "—");
         }
     }
 
@@ -267,7 +272,7 @@ window.HandCricketGame = (() => {
         }
         if ($("lastDeliveryDetail")) {
             $("lastDeliveryDetail").textContent =
-                `Human: ${state.human_move ?? "—"} · AI: ${state.ai_move ?? "—"}`;
+                `Human: ${formatMove(state.human_move)} · AI: ${formatMove(state.ai_move)}`;
         }
         if ($("gestureMessage")) {
             $("gestureMessage").textContent =

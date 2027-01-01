@@ -547,7 +547,7 @@ window.PinkyCamera = (() => {
         }
 
         const stable = Number(data.stable_frames || 0);
-        const required = Number(data.required_frames || 10);
+        const required = Number(data.required_frames || 3);
         const raw = data.raw_prediction;
 
         setStatus(

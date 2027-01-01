@@ -255,7 +255,7 @@ class VisionGameBridge:
                 "raw_prediction": None,
                 "confidence": None,
                 "stable_frames": 0,
-                "required_frames": 10,
+                "required_frames": 3,
                 "landmarks": None
             }
 

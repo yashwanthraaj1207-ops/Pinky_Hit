@@ -3,7 +3,7 @@ from collections import deque
 
 class GestureStabilizer:
 
-    def __init__(self, required_frames=10, confidence_threshold=0.75):
+    def __init__(self, required_frames=3, confidence_threshold=0.75):
 
         self.required_frames = required_frames
         self.confidence_threshold = confidence_threshold

@@ -186,7 +186,7 @@ def test_remote_bridge_never_calls_videocapture():
         assert event is None
         assert tracking["hand_present"] is False
         assert tracking["phase"] == "TOSS"
-        assert tracking["required_frames"] == 10
+        assert tracking["required_frames"] == 3
 
         bridge.close()
         mock_cap.assert_not_called()
@@ -208,7 +208,7 @@ def test_vision_pipeline_process_image_returns_tracking_state():
         state = pipeline.get_tracking_state()
         assert state["hand_present"] is False
         assert state["stable_frames"] == 0
-        assert state["required_frames"] == 10
+        assert state["required_frames"] == 3
     finally:
         pipeline.close()
     assert predictor.is_loaded()

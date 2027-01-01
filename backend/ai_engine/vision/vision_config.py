@@ -17,7 +17,7 @@ TOTAL_GESTURES = 11
 VALID_GESTURES = list(range(1, 12))
 
 # Gesture Stabilization Settings
-REQUIRED_STABLE_FRAMES = 10
+REQUIRED_STABLE_FRAMES = 3
 CONFIDENCE_THRESHOLD = 0.75
 
 # Image Processing Settings

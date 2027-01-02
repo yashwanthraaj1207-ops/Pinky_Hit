@@ -62,9 +62,14 @@ The project combines Computer Vision, Machine Learning, an AI opponent, game log
   - `scaler.pkl`
   - `imputer.pkl`
   - `iqr_config.pkl`
+- Per-player personalized calibration:
+  - Isolated datasets (`dataset/players/<player_id>/hand_gestures.csv`) and models (`backend/ai_engine/models/players/<player_id>/`).
+  - Automatic 11-gesture collection (`1,000` samples per gesture in fresh mode, plus optional append mode).
+  - Automated validation, train/test split, cross-validation, and best-k selection across distance-weighted Euclidean KNN (`k=3, 5, 7`), saving `model.pkl`, `scaler.pkl`, `imputer.pkl`, `iqr_config.pkl`, and `metadata.json`.
+  - Saved datasets are preserved after training (only replaced when running `fresh` calibration again for the same player ID).
 
 ### 🎯 Gesture Stabilisation
-- 10-frame gesture stabilisation.
+- 3-frame gesture stabilisation (confidence threshold `0.75`).
 - Hand-release gating between deliveries.
 - More consistent gesture predictions during gameplay.
 
@@ -176,7 +181,7 @@ Vision Pipeline
       |
       +--> Gesture Predictor (KNN)
       |
-      +--> Gesture Stabilizer (10 frames)
+      +--> Gesture Stabilizer (3 frames)
       |
       v
 Recognised Gesture
@@ -264,24 +269,32 @@ Pinky_Hit/
 │   │   │   └── camera_config.py
 │   │   │
 │   │   ├── machine_learning/
+│   │   │   ├── adaptive_trainer.py
+│   │   │   ├── calibration_manager.py
+│   │   │   ├── dataset_collector.py
 │   │   │   ├── gesture_predictor.py
-│   │   │   ├── preprocessing/
-│   │   │   ├── training/
-│   │   │   └── evaluation/
+│   │   │   ├── model_evaluator.py
+│   │   │   ├── player_model_manager.py
+│   │   │   ├── preprocessing.py
+│   │   │   └── train_knn.py
 │   │   │
 │   │   ├── models/
 │   │   │   ├── knn_model.pkl
 │   │   │   ├── scaler.pkl
 │   │   │   ├── imputer.pkl
-│   │   │   └── iqr_config.pkl
+│   │   │   ├── iqr_config.pkl
+│   │   │   └── players/
 │   │   │
 │   │   └── vision/
 │   │       ├── image_processor.py
 │   │       ├── hand_detector.py
 │   │       ├── landmark_extractor.py
 │   │       ├── feature_extractor.py
+│   │       ├── gesture_recognizer.py
 │   │       ├── gesture_stabilizer.py
-│   │       └── vision_pipeline.py
+│   │       ├── vision_config.py
+│   │       ├── vision_pipeline.py
+│   │       └── visualizer.py
 │   │
 │   ├── ai_opponent/
 │   │   ├── ai_player.py
@@ -292,8 +305,7 @@ Pinky_Hit/
 │   │   ├── game_logic.py
 │   │   ├── innings_manager.py
 │   │   ├── score_manager.py
-│   │   ├── match_manager.py
-│   │   └── game_config.py
+│   │   └── match_manager.py
 │   │
 │   ├── communication/
 │   │   ├── main.py
@@ -315,13 +327,26 @@ Pinky_Hit/
 │   │   └── sound/
 │   │
 │   ├── css/
+│   │   ├── animations.css
+│   │   ├── announcements.css
+│   │   ├── calibration.css
+│   │   ├── game.css
+│   │   ├── style.css
+│   │   └── transitions.css
 │   ├── js/
-│   │   ├── env.js
-│   │   ├── config.js
-│   │   ├── websocket.js
+│   │   ├── animation_engine.js
+│   │   ├── announcement_engine.js
+│   │   ├── audio_manager.js
+│   │   ├── calibration.js
 │   │   ├── camera.js
+│   │   ├── config.js
+│   │   ├── env.js
 │   │   ├── game.js
-│   │   └── main.js
+│   │   ├── main.js
+│   │   ├── scoreboard.js
+│   │   ├── snowfall.js
+│   │   ├── transition_engine.js
+│   │   └── websocket.js
 │   │
 │   ├── scripts/
 │   │   └── build-env.js
@@ -330,18 +355,20 @@ Pinky_Hit/
 │   └── vercel.json
 │
 ├── dataset/
+│   ├── players/
 │   └── raw/
 │       └── hand_gestures.csv
 │
 ├── tests/
 │
+├── pytest.ini
 ├── render.yaml
 ├── README.md
 ├── DEPLOYMENT.md
 └── .gitignore
 ```
 
-*Note: This is a high-level representation of the project structure. Some implementation-specific files and folders may vary with the repository version. The raw training dataset is kept out of the public Git repository; trained model artifacts are included for inference.*
+*Note: This is a high-level representation of the project structure. Some implementation-specific files and folders may vary with the repository version. Training datasets (`dataset/raw/*.csv`, `dataset/processed/*.csv`, `dataset/players/`) and per-player models (`backend/ai_engine/models/players/`) are kept out of the public Git repository; default trained model artifacts are included for inference.*
 
 ---
 
@@ -503,6 +530,7 @@ Testing areas include:
 - Landmark extraction
 - Feature extraction
 - KNN prediction
+- Adaptive calibration and per-player model management
 - Gesture stabilisation
 - Game logic
 - Innings management
@@ -514,7 +542,7 @@ Testing areas include:
 - Backend server
 - Deployment and multi-session behaviour
 
-Run the test suite from the project root:
+Run the test suite from the project root (`pytest.ini` configures `pythonpath = backend` and `testpaths = tests`, so `pytest -v` also works directly):
 
 **Windows PowerShell**
 
